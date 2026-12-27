@@ -10,6 +10,8 @@ enum FirebaseAuthErrorType {
   networkError,
   tooManyRequests,
   requiresRecentLogin,
+  providerUnavailable,
+  providerConflict,
   unknown,
 }
 
@@ -38,6 +40,18 @@ class FirebaseErrorHandler {
     }
   }
 
+  static FirebaseAuthErrorType fromProviderCode(String code) => switch (code) {
+    'account-exists-with-different-credential' ||
+    'email-already-in-use' ||
+    'credential-already-in-use' => FirebaseAuthErrorType.providerConflict,
+    'operation-not-allowed' ||
+    'invalid-oauth-client-id' ||
+    'app-not-authorized' ||
+    'unauthorized-domain' ||
+    'invalid-credential' => FirebaseAuthErrorType.providerUnavailable,
+    _ => fromCode(code),
+  };
+
   static String getErrorKey(
     FirebaseAuthErrorType errorType, {
     String email = '',
@@ -58,6 +72,10 @@ class FirebaseErrorHandler {
         return LocaleKeys.authBusy.tr();
       case FirebaseAuthErrorType.requiresRecentLogin:
         return LocaleKeys.authReLogin.tr();
+      case FirebaseAuthErrorType.providerUnavailable:
+        return LocaleKeys.authProviderUnavailable.tr();
+      case FirebaseAuthErrorType.providerConflict:
+        return LocaleKeys.authProviderConflict.tr();
       case FirebaseAuthErrorType.unknown:
         return LocaleKeys.authProviderError.tr();
     }

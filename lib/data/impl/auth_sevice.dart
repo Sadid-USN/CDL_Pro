@@ -1,112 +1,72 @@
-import 'dart:io';
-import 'package:cdl_pro/core/utils/utils.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cdl_pro/core/utils/diagnostics.dart';
+import 'package:cdl_pro/core/utils/secure_storage_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 class AuthService {
-  final FirebaseAuth _auth;
-  final FirebaseFirestore _firestore;
-  final SecureStorageService _storage;
-
   AuthService({
-    FirebaseAuth? auth,
-    FirebaseFirestore? firestore,
-    SecureStorageService? storage,
-  }) : _auth = auth ?? FirebaseAuth.instance,
-       _firestore = firestore ?? FirebaseFirestore.instance,
-       _storage = storage ?? SecureStorageService();
+    required FirebaseAuth auth,
+    required SecureStorageService storage,
+    GoogleSignIn? google,
+  }) : _auth = auth,
+       _storage = storage,
+       _google = google ?? GoogleSignIn.instance;
 
-  Future<User?> initializeUser() async {
-    return _auth.currentUser;
-  }
+  final FirebaseAuth _auth;
+  final SecureStorageService _storage;
+  final GoogleSignIn _google;
+  Future<void>? _initialization;
+  bool _googleSession = false;
 
-  Future<User?> signInWithGoogle() async {
-    final googleSignIn = GoogleSignIn.instance;
-    await googleSignIn.initialize();
-
-    late GoogleSignInAccount googleUser;
+  Future<void> _initializeGoogle() async {
     try {
-      googleUser = await googleSignIn.authenticate();
-    } on Exception {
-      return null;
+      await (_initialization ??= _google.initialize());
+    } catch (_) {
+      _initialization = null;
+      rethrow;
     }
-
-    final idToken = googleUser.authentication.idToken;
-    if (idToken == null) return null;
-
-    final cred = GoogleAuthProvider.credential(idToken: idToken);
-    final userCred = await _auth.signInWithCredential(cred);
-
-    await _handleNewUser(userCred);
-
-    return userCred.user;
   }
 
-  Future<User?> signInWithEmail({
-    required String email,
-    required String password,
-  }) async {
-    final cred = await _auth.signInWithEmailAndPassword(
-      email: email,
-      password: password,
+  Future<UserCredential> signInWithGoogle() async {
+    await _initializeGoogle();
+    final account = await _google.authenticate();
+    _googleSession = true;
+    final token = account.authentication.idToken;
+    if (token == null || token.isEmpty) {
+      throw const GoogleSignInException(
+        code: GoogleSignInExceptionCode.clientConfigurationError,
+      );
+    }
+    return _auth.signInWithCredential(
+      GoogleAuthProvider.credential(idToken: token),
     );
-
-    return cred.user;
   }
 
-  Future<User?> signUpWithEmail({
-    required String email,
-    required String password,
-  }) async {
-    final cred = await _auth.createUserWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
+  Future<UserCredential> signInWithApple() => _auth.signInWithProvider(
+    AppleAuthProvider()
+      ..addScope('email')
+      ..addScope('name'),
+  );
 
-    await _handleNewUser(cred);
-
-    return cred.user;
-  }
-
-  Future<User?> signInWithApple() async {
-    if (!Platform.isIOS) throw Exception('Apple Sign-In is only for iOS');
-
-    final appleCredential = await SignInWithApple.getAppleIDCredential(
-      scopes: [AppleIDAuthorizationScopes.email],
-    );
-
-    final oauthCredential = OAuthProvider(
-      'apple.com',
-    ).credential(idToken: appleCredential.identityToken);
-
-    final userCred = await _auth.signInWithCredential(oauthCredential);
-    await _handleNewUser(userCred);
-
-    return userCred.user;
-  }
-
-  Future<void> signOut() async {
+  Future<void> signOut({User? deletedUser}) async {
+    final user = deletedUser ?? _auth.currentUser;
+    final clearGoogle =
+        _googleSession ||
+        (user?.providerData.any((p) => p.providerId == 'google.com') ?? false);
     await _auth.signOut();
-    await _storage.deleteToken();
-  }
-
-  Future<void> deleteAccount() async {
-    final user = _auth.currentUser;
-    if (user != null) {
-      await _firestore.collection('users').doc(user.uid).delete();
-      await user.delete();
-      await _storage.deleteToken();
+    if (clearGoogle) {
+      try {
+        await _initializeGoogle();
+        await _google.signOut();
+        _googleSession = false;
+      } catch (error) {
+        reportFailure('Clear Google session', error);
+      }
     }
-  }
-
-  Future<void> _handleNewUser(UserCredential cred) async {
-    if (cred.additionalUserInfo?.isNewUser ?? false) {
-      await _firestore.collection('users').doc(cred.user!.uid).set({
-        'email': cred.user!.email,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+    try {
+      await _storage.deleteToken();
+    } catch (error) {
+      reportFailure('Clear legacy session', error);
     }
   }
 }

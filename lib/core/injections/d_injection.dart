@@ -77,7 +77,6 @@ Future<void> initDependencies() async {
   getIt.registerLazySingleton<AuthService>(
     () => AuthService(
       auth: FirebaseAuth.instance,
-      firestore: getIt<FirebaseFirestore>(),
       storage: getIt<SecureStorageService>(),
     ),
   );
@@ -108,7 +107,11 @@ Future<void> initDependencies() async {
   );
 
   getIt.registerLazySingleton<ProfileBloc>(
-    () => ProfileBloc(initializeOnCreate: true, prefs: prefs),
+    () => ProfileBloc(
+      initializeOnCreate: true,
+      prefs: prefs,
+      authService: getIt<AuthService>(),
+    ),
   );
   getIt.registerLazySingleton<QuizProgressRepository>(
     () => QuizProgressRepositoryImpl(

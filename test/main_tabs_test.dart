@@ -1,4 +1,7 @@
 import 'package:cdl_pro/core/extensions/my_product_extension.dart';
+import 'package:cdl_pro/core/utils/study_action.dart';
+import 'package:cdl_pro/presentation/pages/profile/widgets/social_sign_in.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:cdl_pro/core/errors/error.dart';
 import 'package:cdl_pro/presentation/pages/profile/widgets/user_avatar.dart';
@@ -174,6 +177,43 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await EasyLocalization.ensureInitialized();
   });
+  testWidgets(
+    'Social sign-in offers Apple only on iOS and keeps Google accessible',
+    (tester) async {
+      final profile = _Profile();
+      addTearDown(profile.close);
+      for (final scale in [1.0, 2.0]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(extensions: const [StudyTheme.dark]),
+            home: BlocProvider<ProfileBloc>.value(
+              value: profile,
+              child: MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                child: const Center(
+                  child: SizedBox(width: 320, child: SocialSignIn()),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Google'));
+        expect(profile.events.last, isA<SignInWithGoogle>());
+        if (defaultTargetPlatform == TargetPlatform.iOS) {
+          await tester.tap(find.text('Apple'));
+          expect(profile.events.last, isA<SignInWithAppleEvent>());
+        } else {
+          expect(find.text('Apple'), findsNothing);
+          expect(tester.getSize(find.byType(StudyAction)).width, 320);
+        }
+      }
+    },
+    variant: TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
   testWidgets(
     'Settings can switch all languages with double text on a small screen',
     (tester) async {
@@ -410,8 +450,7 @@ void main() {
 
       await activate('Google');
       expect(profile.events.last, isA<SignInWithGoogle>());
-      await activate('Apple');
-      expect(profile.events.last, isA<SignInWithAppleEvent>());
+      expect(find.text('Apple'), findsNothing);
       const address = 'driver@example.invalid';
       await tester.enterText(fields.first, address);
       await activate('Forgot password?');

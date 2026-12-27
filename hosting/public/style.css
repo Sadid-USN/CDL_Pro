@@ -1,0 +1,85 @@
+:root {
+  color-scheme: dark;
+  --bg: #11121d;
+  --card: #212332;
+  --line: #393c51;
+  --amber: #ffbe82;
+  --warm: linear-gradient(115deg,#ffcb94,#f4a16e 55%,#f38387);
+  font: 16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  color: #f2f1f8;
+  background: var(--bg);
+}
+* { box-sizing: border-box }
+body,h1,h2,h3,p { margin: 0 }
+a { color: inherit; text-decoration: none }
+a:hover,summary:hover,b,.reading p a,.reading>a:not(.email) { color: var(--amber) }
+.wrap { width: min(88%,1200px); margin: auto }
+nav,.brand,.stores { display: flex; align-items: center }
+nav { gap: 32px; padding: 18px 0; font-weight: 600 }
+.brand { gap: 11px; margin-right: auto; font-size: 23px; letter-spacing: -.04em }
+.brand img { border-radius: 24% }
+.pill { padding: 8px 20px; border: 1px solid var(--line); border-radius: 30px; background: var(--card) }
+footer { border-top: 1px solid var(--line); color: #d8d9e6; font-size: 14px }
+footer nav { padding: 32px 0 }
+.hero {
+  background: linear-gradient(0deg,var(--bg),transparent 22%),linear-gradient(90deg,#11121d77,transparent 52%),url(/road.svg) center 51%/cover;
+  padding: clamp(80px,8vw,160px) 0 clamp(112px,11vw,220px);
+}
+.label { color: var(--amber); font-size: 13px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase }
+.label::before { content: ""; display: inline-block; vertical-align: middle; width: 28px; height: 3px; background: var(--warm); margin-right: 12px }
+h1,h2,h3 { line-height: 1.08; letter-spacing: -.045em; font-weight: 800 }
+h1 { margin: 20px 0; font-size: clamp(48px,6.6vw,94px) }
+h1 span { background: var(--warm); background-clip: text; color: transparent }
+p { color: #cacbdc }
+.hero p { max-width: min(43%,460px); font-size: clamp(17px,1.4vw,21px) }
+.stores { gap: 14px; margin-top: 32px }
+.stores a,.email { display: inline-block; padding: 13px 22px; border-radius: 16px; line-height: 1.3; font-size: 20px; font-weight: 700 }
+.stores a:first-child,.email { background: var(--warm); color: var(--bg) }
+.stores a:last-child { background: var(--card); box-shadow: inset 0 0 0 1px #646477 }
+small { display: block; font-weight: 500; font-size: 12px }
+#practice { padding: 60px 0 }
+h2 { font-size: clamp(34px,4vw,56px); margin: 16px 0 36px }
+.grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px }
+.grid article { padding: clamp(20px,2vw,32px); border: 1px solid var(--line); border-radius: 28px; background: linear-gradient(145deg,#292b40,var(--card)); display: flex; flex-direction: column; overflow: hidden }
+h3 { font-size: clamp(22px,2vw,30px) }
+.grid p { margin: 14px 0 28px }
+.grid img { width: 88%; max-width: 270px; margin: auto auto -36% auto; border-radius: 12% / 6%; border: 6px solid #10101b; box-shadow: 0 0 0 2px #56586d,0 10px 35px #0006 }
+.languages { margin-top: 32px; text-align: center }
+.reading { width: min(88%,740px); margin: 64px auto 100px; font-size: 18px; overflow-wrap: anywhere }
+.reading h1 { font-size: clamp(40px,6vw,68px) }
+.reading h2 { font-size: 26px; margin: 44px 0 16px }
+.reading p { white-space: pre-line; margin-bottom: 20px; line-height: 1.7 }
+.reading p a { text-decoration: underline }
+details { background: var(--card); margin: 12px 0; border-radius: 16px; padding: 0 20px }
+summary { cursor: pointer; padding: 20px 0; font-weight: 600 }
+details p { padding-bottom: 20px }
+@media(max-width: 850px) {
+  .hero { padding: 40px 0 0; background: none }
+  .hero::after {
+    content: "";
+    display: block;
+    height: 72vw;
+    background: linear-gradient(var(--bg),transparent 24%,transparent 78%,var(--bg)),url(/road.svg) 88% 52%/177% auto no-repeat;
+  }
+  .hero p { max-width: 490px }
+  h1 { font-size: clamp(44px,11vw,76px) }
+  .grid { grid-template-columns: 1fr }
+  .grid article { padding: 28px }
+  .grid img { margin-bottom: -90px }
+  nav { gap: 14px; font-size: 14px; flex-wrap: wrap }
+  footer .brand { width: 100% }
+  .brand { font-size: 18px; gap: 7px }
+  .brand img { width: 34px; height: 34px }
+  .pill { padding: 7px 12px }
+  .stores { gap: 10px }
+  .stores a,.email { font-size: 16px; padding: 12px 14px }
+  .label { font-size: 11px }
+  #practice { padding-top: 24px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  html { scroll-behavior: smooth }
+  .hero .wrap { animation: enter .65s ease-out }
+  @keyframes enter { from { opacity: 0; transform: translateY(16px) } }
+  .stores a,.email,.grid img { transition: transform .25s ease }
+  .stores a:hover,.email:hover,.grid article:hover img { transform: translateY(-5px) }
+}

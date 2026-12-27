@@ -196,6 +196,8 @@
   "authBusy": "Demasiados intentos. Vuelve a intentarlo más tarde.",
   "authDeleteError": "No se pudo eliminar la cuenta. Inténtalo de nuevo.",
   "authReLogin": "Cierra la sesión y vuelve a iniciarla antes de eliminar tu cuenta.",
+  "authProviderUnavailable": "Este método de inicio de sesión no está disponible. Prueba otro o contacta con soporte.",
+  "authProviderConflict": "Este correo ya está asociado a una cuenta. Inicia sesión con el método que usaste al registrarte.",
   "authProviderError": "No se pudo iniciar sesión. Inténtalo de nuevo.",
   "login": "Inicio de sesión",
   "signIn": "Iniciar sesión",
