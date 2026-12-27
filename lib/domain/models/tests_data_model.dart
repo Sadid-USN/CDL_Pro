@@ -134,6 +134,7 @@ class TestChapter extends Equatable {
 }
 
 class Chapters extends Equatable {
+  static const categoryCount = 6;
   final TestChapter generalKnowledge;
   final TestChapter combination;
   final TestChapter airBrakes;
@@ -220,30 +221,30 @@ class Question extends Equatable {
     required this.id, // Made required as it's now explicitly set
   });
 
- factory Question.fromJson(Map<String, dynamic> json, {required String key}) {
-  // Если вопрос локализован (содержит 'en', 'ru', 'uk', 'es' и т.д.)
-  final supportedLocales = ['en', 'ru', 'uk', 'es'];
-  final localeKey = json.keys.firstWhere(
-    (k) => supportedLocales.contains(k),
-    orElse: () => 'en', // fallback на английский, если нет локали
-  );
+  factory Question.fromJson(Map<String, dynamic> json, {required String key}) {
+    // Если вопрос локализован (содержит 'en', 'ru', 'uk', 'es' и т.д.)
+    final supportedLocales = ['en', 'ru', 'uk', 'es'];
+    final localeKey = json.keys.firstWhere(
+      (k) => supportedLocales.contains(k),
+      orElse: () => 'en', // fallback на английский, если нет локали
+    );
 
-  // Если нашли локализацию — парсим её, иначе считаем, что вопрос нелокализован
-  final questionData = (localeKey != 'en') ? json[localeKey] : json;
+    // Если нашли локализацию — парсим её, иначе считаем, что вопрос нелокализован
+    final questionData = (localeKey != 'en') ? json[localeKey] : json;
 
-  // Получаем ID (если есть в данных, иначе используем ключ)
-  final id = questionData['id']?.toString() ?? key;
+    // Получаем ID (если есть в данных, иначе используем ключ)
+    final id = questionData['id']?.toString() ?? key;
 
-  return Question(
-    id: id,
-    customId: id,
-    question: questionData['question'] as String? ?? '',
-    options: Map<String, String>.from(questionData['options'] as Map? ?? {}),
-    correctOption: questionData['correct_option'] as String? ?? '',
-    description: questionData['description'] as String? ?? '',
-    images: (questionData['images'] as List?)?.cast<String>(),
-  );
-}
+    return Question(
+      id: id,
+      customId: id,
+      question: questionData['question'] as String? ?? '',
+      options: Map<String, String>.from(questionData['options'] as Map? ?? {}),
+      correctOption: questionData['correct_option'] as String? ?? '',
+      description: questionData['description'] as String? ?? '',
+      images: (questionData['images'] as List?)?.cast<String>(),
+    );
+  }
   Map<String, dynamic> toJson() {
     return {
       'id': id,

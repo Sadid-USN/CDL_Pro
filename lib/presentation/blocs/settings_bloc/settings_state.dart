@@ -1,4 +1,4 @@
-import 'package:cdl_pro/core/utils/utils.dart';
+import 'package:cdl_pro/core/utils/enums.dart';
 import 'package:cdl_pro/domain/models/models.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';

@@ -20,14 +20,15 @@ class ProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final progress = allQuestions > 0 ? (questionNumber - 1) / allQuestions : 0;
+    final progress =
+        allQuestions > 0 ? (correctCount + incorrectCount) / allQuestions : 0;
     return Container(
       width: MediaQuery.sizeOf(context).width,
       padding: EdgeInsets.only(left: 8.w, bottom: 2.h, top: 2.h),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(8.r)),
       child: StreamBuilder(
         stream: context.read<CDLTestsBloc>().timerStream,
-        initialData: Duration.zero,
+        initialData: context.read<CDLTestsBloc>().elapsed,
         builder: (context, snapshot) {
           final elapsedTime = snapshot.data ?? Duration.zero;
           return Column(
@@ -54,7 +55,9 @@ class ProgressBar extends StatelessWidget {
                         height: 30,
                         alignment: Alignment.bottomCenter,
                         decoration: BoxDecoration(
-                          color: AppColors.simpleGreen.withValues(alpha: 0.5), // фон
+                          color: AppColors.simpleGreen.withValues(
+                            alpha: 0.5,
+                          ), // фон
                           borderRadius: BorderRadius.circular(
                             90,
                           ), // делает форму "пилюли"
@@ -66,13 +69,15 @@ class ProgressBar extends StatelessWidget {
                           ),
                         ),
                       ),
-                      SizedBox(width: 3.w,),
+                      SizedBox(width: 3.w),
                       Container(
                         width: 30,
                         height: 30,
                         alignment: Alignment.bottomCenter,
                         decoration: BoxDecoration(
-                          color: AppColors.errorColor..withValues(alpha: 0.2), // фон
+                          color:
+                              AppColors.errorColor
+                                ..withValues(alpha: 0.2), // фон
                           borderRadius: BorderRadius.circular(
                             90,
                           ), // делает форму "пилюли"

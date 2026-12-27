@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="scale(3.2)">
+      <defs>
+      <linearGradient id="sky" x1=".15" y1="0" x2=".8" y2="1">
+        <stop stop-color="#FFF0DC"/><stop offset=".46" stop-color="#FAE6DE"/>
+        <stop offset="1" stop-color="#C9C9F0"/>
+      </linearGradient>
+    </defs>
+    <rect width="320" height="320" fill="url(#sky)"/>
+  <g transform="translate(7 38) scale(.96)">
+  <defs>
+    <linearGradient id="box" x2=".7" y2="1">
+      <stop stop-color="#A6ABCB"/><stop offset=".48" stop-color="#676E93"/><stop offset="1" stop-color="#393C5B"/>
+    </linearGradient>
+    <linearGradient id="cab" x1=".2" x2=".45" y2="1">
+      <stop stop-color="#FFE0A4"/><stop offset=".38" stop-color="#FFAE55"/><stop offset=".75" stop-color="#F67945"/><stop offset="1" stop-color="#B63E43"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".35" y2="1">
+      <stop stop-color="#17192D"/><stop offset="1" stop-color="#464E73"/>
+    </linearGradient>
+    <linearGradient id="metal" x2=".2" y2="1">
+      <stop stop-color="#FFFFFF"/><stop offset=".5" stop-color="#C2C5DA"/><stop offset="1" stop-color="#666E90"/>
+    </linearGradient>
+    <radialGradient id="ground">
+      <stop stop-color="#0F0E22" stop-opacity=".65"/><stop offset="1" stop-color="#131126" stop-opacity="0"/>
+    </radialGradient>
+    <g id="wheel">
+      <ellipse cx="5" rx="17" ry="24" fill="#101020"/>
+      <ellipse rx="16" ry="24" fill="#252638" stroke="#454660" stroke-width="2"/>
+      <ellipse rx="10" ry="16" fill="url(#metal)"/>
+      <ellipse rx="7" ry="12" fill="#494B68"/>
+      <ellipse cx="2" cy="-1" rx="4" ry="8" fill="url(#metal)"/>
+    </g>
+  </defs>
+  <ellipse cx="162" cy="203" rx="160" ry="38" transform="rotate(9 162 203)" fill="url(#ground)"/>
+  <!-- Trailer and chassis -->
+  <path fill="#1A1B30" d="M19 129L203 136L277 179L263 215L152 197L19 161Z"/>
+  <use href="#wheel" transform="translate(37 162) scale(.6 .71)"/>
+  <use href="#wheel" transform="translate(59 166) scale(.66 .76)"/>
+  <use href="#wheel" transform="translate(117 180) scale(.75 .87)"/>
+  <use href="#wheel" transform="translate(145 185) scale(.8 .9)"/>
+  <path fill="#333550" d="M13 62L127 24L232 44L227 137L130 165L13 141Z"/>
+  <path fill="url(#box)" d="M13 62L130 35V165L13 141Z"/>
+  <path fill="url(#metal)" d="M13 62L127 24L232 44L130 39Z"/>
+  <path fill="none" stroke="#EBEDFF" stroke-opacity=".23" stroke-width="3" d="M22 66V138M34 63V140M47 60V142M61 57V145M76 54V148M92 51V151M109 47V154"/>
+  <path fill="none" stroke="#C6CBE5" stroke-width="4" d="M14 62L129 37V162L14 140"/>
+  <path fill="none" stroke="#FFA36A" stroke-width="3" stroke-dasharray="11 14" d="M16 140L125 161"/>
+  <!-- Sleeper and aerodynamic roof -->
+  <path fill="url(#cab)" d="M137 160V53Q138 41 151 40L204 35Q224 34 236 51L253 79L262 138L194 179Z"/>
+  <path fill="#FFE4B1" d="M139 48Q141 41 153 40L204 35Q222 35 231 48L241 64L193 66Q172 43 139 48"/>
+  <path fill="#D95636" d="M143 76L163 79V143L143 140Z"/>
+  <path fill="#F99E56" d="M146 79L161 81V141L146 138Z"/>
+  <path fill="url(#metal)" d="M152 116V56L160 52V117Z"/>
+  <path fill="url(#cab)" d="M164 156V74Q164 65 174 64L237 61Q248 61 251 74L264 126L212 151L201 182L164 173Z"/>
+  <path fill="url(#glass)" d="M171 81L188 84L200 126L171 115ZM197 84Q196 80 201 80L245 77Q249 77 250 82L261 119L209 124Z"/>
+  <path fill="#8993B5" opacity=".38" d="M204 83L231 81L211 117ZM236 81L244 81L220 121L214 121Z"/>
+  <path fill="#FFDA92" d="M187 71L249 68L254 76L194 80L172 76Z"/>
+  <path fill="#FFF4D3" d="M198 72L207 71V75H198ZM218 71L227 70V74H218ZM238 70L247 69V73H238Z"/>
+  <path stroke="#343249" stroke-width="4" fill="none" d="M208 110L186 104M257 104L270 98"/>
+  <rect x="182" y="95" width="10" height="21" rx="4" fill="#28283D"/>
+  <rect x="267" y="90" width="8" height="19" rx="3" fill="#28283D"/>
+  <path fill="#823439" d="M171 129L181 131V135L171 133Z"/>
+  <path fill="url(#metal)" d="M161 162L200 169V195L161 186Z"/>
+  <path stroke="#535572" stroke-width="4" d="M164 171L197 178M164 180L197 187"/>
+  <!-- Hood, fenders and grille -->
+  <use href="#wheel" transform="translate(274 198) scale(.9 1)"/>
+  <use href="#wheel" transform="translate(211 203) scale(1.04 1.16)"/>
+  <path fill="url(#cab)" d="M190 153L207 122L260 117L291 142L301 178L297 203L237 218L231 193Q225 171 211 171Q193 169 190 200L181 197Q181 170 190 153Z"/>
+  <path fill="#FFD48B" d="M207 122L260 117L290 142L242 149Z"/>
+  <path fill="#FFEDBD" d="M211 122L254 119L284 141L245 145Z"/>
+  <path fill="#E4693D" d="M207 132L239 155L235 169L203 151Z"/>
+  <path fill="#24253B" stroke="url(#metal)" stroke-width="5" stroke-linejoin="round" d="M248 152L288 146L286 193L249 200Z"/>
+  <path stroke="#9198B3" stroke-width="3" d="M252 161L284 156M252 170L284 165M252 179L284 174M252 188L284 183"/>
+  <path fill="#35344C" d="M214 160L245 170L246 192L233 193Z"/>
+  <path fill="#FFF7CE" d="M218 163L244 171L243 180L227 176ZM292 164L298 161L302 171L291 176Z"/>
+  <path fill="url(#metal)" d="M234 199L304 186L303 208L240 221L234 217Z"/>
+  <path stroke="#33344C" stroke-width="5" stroke-linecap="round" d="M252 208L290 201"/>
+</g>
+  </g>
+</svg>

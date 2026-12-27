@@ -1,3 +1,4 @@
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:cdl_pro/core/core.dart';
 import 'package:cdl_pro/core/extensions/extensions.dart';
 import 'package:cdl_pro/core/utils/utils.dart';
@@ -23,6 +24,9 @@ class PremiumBottomSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
+    final busy = context.select(
+      (PurchaseBloc bloc) => bloc.state is PremiumLoading,
+    );
 
     return Container(
       height: screenHeight * 0.7,
@@ -35,11 +39,17 @@ class PremiumBottomSheet extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Lottie.asset(
-            AppLogos.premiumCrown,
-            height: 70.h,
-            fit: BoxFit.contain,
-          ),
+          if (busy)
+            SizedBox(
+              height: 70.h,
+              child: const Center(child: CdlProLoader(size: 56)),
+            )
+          else
+            Lottie.asset(
+              AppLogos.premiumCrown,
+              height: 70.h,
+              fit: BoxFit.contain,
+            ),
 
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -54,18 +64,18 @@ class PremiumBottomSheet extends StatelessWidget {
             ],
           ),
 
-            TextButton(
-              onPressed: () {
-                context.read<PurchaseBloc>().add(RestorePurchase());
-              },
-              child: Text(
-                LocaleKeys.restorePurchases.tr(),
-                style: AppTextStyles.merriweather14.copyWith(
-                  color: Theme.of(context).primaryColor,
-                  decoration: TextDecoration.underline,
-                ),
+          TextButton(
+            onPressed: () {
+              context.read<PurchaseBloc>().add(RestorePurchase());
+            },
+            child: Text(
+              LocaleKeys.restorePurchases.tr(),
+              style: AppTextStyles.merriweather14.copyWith(
+                color: Theme.of(context).primaryColor,
+                decoration: TextDecoration.underline,
               ),
             ),
+          ),
           SizedBox(height: 8.h),
           Expanded(
             child: SingleChildScrollView(
@@ -99,8 +109,7 @@ class PremiumBottomSheet extends StatelessWidget {
     String productId,
     String planName,
   ) {
-  
-     context.read<PurchaseBloc>().add(BuySubscriptionProduct(productId));
+    context.read<PurchaseBloc>().add(BuySubscriptionProduct(productId));
   }
 }
 
@@ -161,7 +170,6 @@ class SubscriptionOptionCard extends StatelessWidget {
               LocaleKeys.subscriptionAutoRenew.tr(),
               style: AppTextStyles.manrope8,
             ),
-          
           ],
         ),
         trailing: Text(price, style: AppTextStyles.robotoMonoBold14),

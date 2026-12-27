@@ -1,13 +1,12 @@
 import 'package:cdl_pro/core/errors/error.dart';
-import 'package:cdl_pro/presentation/blocs/profile_bloc/profile.dart';
 import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'provie_event.dart';
 
 class ProfileState extends Equatable {
   final User? user;
   final bool isLoading;
   final String? savedEmail;
-  final String? savedPassword;
   final FirebaseAuthErrorType? errorMessage;
   final bool isNewUser;
   final bool rememberMe;
@@ -16,7 +15,6 @@ class ProfileState extends Equatable {
   const ProfileState({
     this.user,
     this.savedEmail,
-    this.savedPassword,
     this.isLoading = false,
     this.errorMessage,
     this.isNewUser = true,
@@ -26,8 +24,9 @@ class ProfileState extends Equatable {
 
   ProfileState copyWith({
     User? user,
+    bool clearUser = false,
+    bool clearError = false,
     String? savedEmail,
-    String? savedPassword,
     bool? isLoading,
     FirebaseAuthErrorType? errorMessage,
     bool? isNewUser,
@@ -37,12 +36,11 @@ class ProfileState extends Equatable {
     bool? shouldClearLoginFields,
   }) {
     return ProfileState(
-      savedEmail: savedEmail ?? this.savedEmail,
-      savedPassword: savedPassword ?? this.savedPassword,
+      savedEmail: rememberMe == false ? null : savedEmail ?? this.savedEmail,
       rememberMe: rememberMe ?? this.rememberMe,
-      user: user ?? this.user,
+      user: clearUser ? null : user ?? this.user,
       isLoading: isLoading ?? this.isLoading,
-      errorMessage: errorMessage ?? this.errorMessage,
+      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
       isNewUser: isNewUser ?? this.isNewUser,
       obscurePassword: obscurePassword ?? this.obscurePassword,
     );
@@ -56,7 +54,6 @@ class ProfileState extends Equatable {
     isNewUser,
     rememberMe,
     savedEmail,
-    savedPassword,
-    obscurePassword
+    obscurePassword,
   ];
 }

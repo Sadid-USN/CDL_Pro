@@ -1,6 +1,8 @@
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:cdl_pro/core/extensions/extensions.dart';
 import 'package:flutter/material.dart';
+
 class AppScaffold extends StatelessWidget {
   /// set if appbar is null
   final String? title;
@@ -50,12 +52,10 @@ class AppScaffold extends StatelessWidget {
           return;
         }
         // Логика при успешном закрытии страницы.
-
       },
       child: Stack(
         children: [
           Scaffold(
-            
             key: scaffoldKey,
             appBar: _buildAppBar(),
             drawer: drawer,
@@ -63,14 +63,13 @@ class AppScaffold extends StatelessWidget {
             floatingActionButtonLocation: floatingActionButtonLocation,
             extendBodyBehindAppBar: extendBodyBehindAppBar,
             resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-            backgroundColor:
-                scaffoldBackground ?? context.colorScheme.surface,
+            backgroundColor: scaffoldBackground ?? context.colorScheme.surface,
             body: body,
             bottomNavigationBar: bottomNavigationBar,
           ),
           Visibility(
             visible: isLoadingFunc?.call(context) ?? false,
-            child: const Center(child: CircularProgressIndicator(),),
+            child: const Center(child: CdlProLoader()),
           ),
         ],
       ),
@@ -82,9 +81,7 @@ class AppScaffold extends StatelessWidget {
       return appBar;
     }
     if (title != null) {
-      return AppBar(
-        title: Text(title!),
-      );
+      return AppBar(title: Text(title!));
     }
     return null;
   }

@@ -1,10 +1,8 @@
-import 'dart:io';
 import 'dart:math';
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:cdl_pro/core/extensions/extensions.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-
 
 class AppSliverScrollView extends StatelessWidget {
   final Future<void> Function()? onRefresh;
@@ -56,49 +54,46 @@ Widget _buildSliverRefreshControl({
   required Future<void> Function() onRefresh,
 }) {
   final refreshTriggerPullDistance = 130.h;
-  return Platform.isIOS
-      ? CupertinoSliverRefreshControl(
-          onRefresh: onRefresh,
-          refreshTriggerPullDistance: refreshTriggerPullDistance,
-        )
-      : CupertinoSliverRefreshControl(
-          onRefresh: onRefresh,
-          refreshTriggerPullDistance: refreshTriggerPullDistance,
-          builder: _buildAndroidRefreshIndicator,
-        );
+  return CupertinoSliverRefreshControl(
+    onRefresh: onRefresh,
+    refreshTriggerPullDistance: refreshTriggerPullDistance,
+    builder: _buildRefreshIndicator,
+  );
 }
 
-Widget _buildAndroidRefreshIndicator(
+Widget _buildRefreshIndicator(
   BuildContext context,
   RefreshIndicatorMode refreshState,
   double pulledExtent,
   double refreshTriggerPullDistance,
   double refreshIndicatorExtent,
 ) {
+  if (refreshState == RefreshIndicatorMode.inactive || pulledExtent <= 0) {
+    return const SizedBox.shrink();
+  }
   const Curve opacityCurve = Interval(0.4, 0.8, curve: Curves.easeInOut);
   return Align(
     alignment: Alignment.bottomCenter,
     child: Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
-      child: refreshState == RefreshIndicatorMode.drag
-          ? Opacity(
-              opacity: opacityCurve.transform(
-                min(pulledExtent / refreshTriggerPullDistance, 1.0),
+      child:
+          refreshState == RefreshIndicatorMode.drag
+              ? Opacity(
+                opacity: opacityCurve.transform(
+                  min(pulledExtent / refreshTriggerPullDistance, 1.0),
+                ),
+                child: Icon(
+                  CupertinoIcons.down_arrow,
+                  color: context.colorScheme.primary,
+                  size: 36.0,
+                ),
+              )
+              : Opacity(
+                opacity: opacityCurve.transform(
+                  min(pulledExtent / refreshIndicatorExtent, 1.0),
+                ),
+                child: const CdlProLoader.compact(size: 30),
               ),
-              child: Icon(
-                CupertinoIcons.down_arrow,
-                color: context.colorScheme.primary,
-                size: 36.0,
-              ),
-            )
-          : Opacity(
-              opacity: opacityCurve
-                  .transform(min(pulledExtent / refreshIndicatorExtent, 1.0)),
-              child: CircularProgressIndicator(
-                strokeWidth: 3.0,
-                color: context.colorScheme.primary,
-              ),
-            ),
     ),
   );
 }

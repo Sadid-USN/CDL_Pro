@@ -6,6 +6,5 @@ export 'gallery_button.dart';
 export 'zoom_image_button.dart';
 export 'auth_reminder_banner.dart';
 export 'premium_bottom_sheet.dart';
-export 'build_progress_indicator.dart';
-export 'quiz_section_items.dart';
+export 'quiz_block_card.dart';
 export 'road_sign_quiz_card.dart';

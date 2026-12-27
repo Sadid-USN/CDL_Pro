@@ -1,8 +1,8 @@
-import 'package:cdl_pro/domain/models/models.dart';
-import 'package:flutter/material.dart' show debugPrint;
-import 'package:sqflite/sqflite.dart';
-import 'package:path/path.dart';
 import 'dart:convert';
+import 'package:cdl_pro/core/utils/diagnostics.dart';
+import 'package:cdl_pro/domain/models/models.dart';
+import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -68,7 +68,7 @@ class DatabaseHelper {
       for (var question in questions) {
         final uniqueId = '${category}_${question.id}';
         if (seenIds.contains(uniqueId)) {
-          debugPrint('Duplicate ID detected: $uniqueId for category $category');
+          reportFailure('Duplicate question ID', StateError('Duplicate'));
           continue;
         }
         seenIds.add(uniqueId);
@@ -102,10 +102,6 @@ class DatabaseHelper {
       }
       await batch.commit();
     });
-
-    debugPrint(
-      'Inserted/Updated ${seenIds.length} questions for category $category in SQLite',
-    );
   }
 
   Future<void> insertCategoryMetadata(String category, int freeLimit) async {
@@ -116,9 +112,6 @@ class DatabaseHelper {
         'free_limit': freeLimit,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
     });
-    debugPrint(
-      'Inserted/Updated metadata for category $category with free_limit $freeLimit',
-    );
   }
 
   Future<void> clearQuestions() async {
@@ -133,7 +126,6 @@ class DatabaseHelper {
         await txn.delete('categories');
       }
     });
-    debugPrint('Cleared questions and categories tables in SQLite');
   }
 
   Future<List<Question>> getQuestionsByCategory(
@@ -177,14 +169,6 @@ class DatabaseHelper {
 
   Future<Chapters> getAllCategoriesMetadata() async {
     final db = await database;
-    final categories = [
-      'general_knowledge',
-      'combination',
-      'airBrakes',
-      'tanker',
-      'doubleAndTriple',
-      'hazMat',
-    ];
 
     final chapters = Chapters(
       generalKnowledge: await _getCategoryMetadata(db, 'general_knowledge'),

@@ -6672,7 +6672,7 @@
               "A": "Puede ser usado por automóviles normales.",
               "B": "Debe actualizar la información de tráfico vía satélite.",
               "C": "Debe ser resistente al agua y a los golpes.",
-              "D ": "Debe estar diseñado para navegación de camiones."
+              "D": "Debe estar diseñado para navegación de camiones."
             },
             "correct_option": "D",
             "description": "Los GPS para vehículos comerciales deben estar diseñados específicamente para camiones, considerando su tamaño y restricciones.",

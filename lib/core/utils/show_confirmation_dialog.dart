@@ -53,21 +53,13 @@ class ExitConfirmationDialog extends StatelessWidget {
 
       if (isLoggedIn) {
         bloc.add(SaveQuizProgressEvent());
-        navigateToPage(
-          context,
-          routeName: 'MainCategoryRoute',
-          popUntilNamed: true,
-        );
+        navigateToPage(context, routeName: MainRoute.name, popUntilNamed: true);
       } else {
         navigateToPage(context, route: const ProfileRoute(), clearStack: true);
       }
     } else {
       if (!isLoggedIn && !resetQuizOnly) {
-        navigateToPage(
-          context,
-          routeName: 'MainCategoryRoute',
-          popUntilNamed: true,
-        );
+        navigateToPage(context, routeName: MainRoute.name, popUntilNamed: true);
       }
     }
   }
@@ -88,7 +80,8 @@ class ExitConfirmationDialog extends StatelessWidget {
       icon = Icons.refresh_rounded;
       titleText = LocaleKeys.resetQuiz.tr();
       descriptionText =
-          LocaleKeys.areYouSureYouWantToRestartQuiz.tr(); // "Вы уверены, что хотите начать викторину с начала?"
+          LocaleKeys.areYouSureYouWantToRestartQuiz
+              .tr(); // "Вы уверены, что хотите начать викторину с начала?"
       confirmText = LocaleKeys.yes.tr();
       cancelText = LocaleKeys.no.tr();
     } else if (isLoggedIn) {
@@ -124,11 +117,7 @@ class ExitConfirmationDialog extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 50.sp,
-            color: AppColors.lightPrimary,
-          ),
+          Icon(icon, size: 50.sp, color: AppColors.lightPrimary),
           SizedBox(height: 16.h),
           Text(
             titleText,

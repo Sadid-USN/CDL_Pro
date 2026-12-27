@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'package:cdl_pro/domain/models/models.dart';
-import 'package:cdl_pro/presentation/blocs/road_sign_bloc/road_sign.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'abstract_road_sign_event.dart';
+import 'abstract_road_sign_state.dart';
 
 class RoadSignBloc extends Bloc<AbstractRoadSignEvent, RoadSignState> {
   static const _prefsKey = 'road_sign_answers';

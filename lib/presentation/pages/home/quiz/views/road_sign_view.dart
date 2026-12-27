@@ -1,3 +1,4 @@
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:cdl_pro/core/extensions/extensions.dart';
 import 'package:cdl_pro/core/utils/utils.dart';
 import 'package:cdl_pro/domain/models/models.dart';
@@ -60,9 +61,7 @@ class RoadSignView extends StatelessWidget {
                         final double totalWidth = constraints.maxWidth;
                         final double itemWidth = totalWidth / 2;
 
-                        return 
-                        
-                        AnimatedContainer(
+                        return AnimatedContainer(
                           duration: const Duration(milliseconds: 300),
                           curve: Curves.easeInOut,
                           width:
@@ -132,8 +131,6 @@ class RoadSignView extends StatelessWidget {
                             ],
                           ),
                         );
-                      
-                      
                       },
                     ),
                   ),
@@ -226,7 +223,7 @@ class RoadSignView extends StatelessWidget {
                   width: 60,
                   height: 60,
                   child:
-                      sign.imageUrl != null && sign.imageUrl.isNotEmpty
+                      sign.imageUrl.isNotEmpty
                           ? Image.network(
                             sign.imageUrl,
                             fit: BoxFit.contain,
@@ -237,14 +234,8 @@ class RoadSignView extends StatelessWidget {
                                 size: 40,
                               );
                             },
-                            loadingBuilder: (context, child, loadingProgress) {
-                              if (loadingProgress == null) return child;
-                              return const Center(
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              );
-                            },
+                            frameBuilder: CdlProLoader.imageFrame,
+                            loadingBuilder: CdlProLoader.imageBuilder,
                           )
                           : const Icon(
                             Icons.error_outline,

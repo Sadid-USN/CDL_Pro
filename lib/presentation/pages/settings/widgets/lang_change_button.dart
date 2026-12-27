@@ -1,8 +1,6 @@
-import 'package:cdl_pro/core/core.dart';
 import 'package:cdl_pro/core/utils/utils.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:cdl_pro/presentation/blocs/settings_bloc/settings.dart';
-import 'package:cdl_pro/presentation/pages/profile/widgets/widgets.dart';
 import 'package:cdl_pro/presentation/pages/settings/widgets/widgets.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -33,12 +31,10 @@ class LangChangeButton extends StatelessWidget {
     return BlocBuilder<SettingsBloc, SettingsState>(
       builder: (context, state) {
         return CustomActionButton(
-
           text: LocaleKeys.language.tr(),
           trailingIcon: Icons.language_outlined,
           onTap: () {
             showMenu<AppLanguage>(
-           
               context: context,
               position: PopupMenuPositionHelper.getPopupPosition(context),
               items:

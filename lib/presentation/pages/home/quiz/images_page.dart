@@ -1,3 +1,4 @@
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -61,18 +62,8 @@ class _ImagesPageState extends State<ImagesPage> {
                   child: Image.network(
                     widget.imageUrls[index],
                     fit: BoxFit.contain,
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return Center(
-                        child: CircularProgressIndicator(
-                          value:
-                              loadingProgress.expectedTotalBytes != null
-                                  ? loadingProgress.cumulativeBytesLoaded /
-                                      loadingProgress.expectedTotalBytes!
-                                  : null,
-                        ),
-                      );
-                    },
+                    frameBuilder: CdlProLoader.imageFrame,
+                    loadingBuilder: CdlProLoader.imageBuilder,
                     errorBuilder: (context, error, stackTrace) {
                       return const Center(
                         child: Icon(Icons.error, color: Colors.red),

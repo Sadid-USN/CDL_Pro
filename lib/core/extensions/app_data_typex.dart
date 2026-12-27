@@ -1,17 +1,26 @@
-import 'package:cdl_pro/core/utils/utils.dart';
+import 'package:cdl_pro/core/constants/quiz_collections.dart';
+import 'package:cdl_pro/core/utils/enums.dart';
 
 extension AppDataTypeX on AppDataType {
+  bool get isTests => switch (this) {
+    AppDataType.cdlTests ||
+    AppDataType.cdlTestsRu ||
+    AppDataType.cdlTestsUk ||
+    AppDataType.cdlTestsEs => true,
+    _ => false,
+  };
+
   /// Название коллекции в Firestore
   String get collectionName {
     switch (this) {
       case AppDataType.cdlTests:
-        return 'CDLTests';
+        return QuizCollections.english;
       case AppDataType.cdlTestsRu:
-        return 'CDLTestsRu';
+        return QuizCollections.russian;
       case AppDataType.cdlTestsUk:
-        return 'CDLTestsUk';
+        return QuizCollections.ukrainian;
       case AppDataType.cdlTestsEs:
-        return 'CDLTestsEs';
+        return QuizCollections.spanish;
       case AppDataType.roadSign:
         return 'RoadSign';
       case AppDataType.tripInseption:
@@ -67,5 +76,3 @@ extension AppDataTypeX on AppDataType {
     }
   }
 }
-
-

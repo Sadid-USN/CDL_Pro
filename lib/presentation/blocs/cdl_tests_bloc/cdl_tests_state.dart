@@ -1,3 +1,4 @@
+import 'package:cdl_pro/domain/models/quiz_score.dart';
 import 'package:cdl_pro/domain/models/models.dart';
 import 'package:equatable/equatable.dart';
 
@@ -24,7 +25,12 @@ class QuizLoadedState extends AbstractCDLTestsState {
   final bool quizCompleted;
   final bool isLoadingProgress;
 
-  // новое поле
+  int get firstSkipped =>
+      allQuestions.indexWhere((q) => !userAnswers.containsKey(q.question));
+  bool get canFinish =>
+      currentPage == allQuestions.length - 1 && firstSkipped < 0;
+
+  QuizScore get score => QuizScore(allQuestions, userAnswers);
   final Map<String, List<Question>> mistakesByCategory;
 
   const QuizLoadedState({

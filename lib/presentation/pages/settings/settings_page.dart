@@ -1,5 +1,4 @@
 import 'package:auto_route/auto_route.dart';
-import 'package:cdl_pro/core/utils/utils.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:cdl_pro/presentation/blocs/settings_bloc/settings.dart';
 import 'package:cdl_pro/presentation/pages/home/quiz/widgets/widgets.dart';
@@ -18,10 +17,18 @@ class SettingsPage extends StatelessWidget {
       builder: (context, state) {
         final settingsBloc = context.watch<SettingsBloc>();
 
-        return Padding(
-          padding: EdgeInsets.symmetric(horizontal: 5.w),
-          child: Column(
+        return SafeArea(
+          bottom: false,
+          child: ListView(
+            primary: false,
+            padding: EdgeInsets.symmetric(horizontal: 5.w),
             children: [
+              AppBar(
+                automaticallyImplyLeading: false,
+                centerTitle: true,
+                backgroundColor: Colors.transparent,
+                title: Text(context.tr(LocaleKeys.settings)),
+              ),
               SizedBox(height: 20.h),
               CustomActionButton(
                 text: LocaleKeys.purchasePremium.tr(),
@@ -100,8 +107,6 @@ class SettingsPage extends StatelessWidget {
               //   ],
               // ),
 
-
-
               // GestureDetector(
               //   onTap: () {
               //     settingsBloc.add(IncrementTapCount());
@@ -165,7 +170,6 @@ class SettingsPage extends StatelessWidget {
               //       style: TextStyle(color: Colors.red, fontSize: 16),
               //     ),
               // ],
-            
               SizedBox(height: 50),
             ],
           ),

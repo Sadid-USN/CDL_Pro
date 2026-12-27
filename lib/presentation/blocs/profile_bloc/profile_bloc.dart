@@ -1,22 +1,25 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:cdl_pro/core/errors/error.dart';
-import 'package:cdl_pro/core/utils/utils.dart';
-import 'package:cdl_pro/presentation/blocs/profile_bloc/profile.dart';
+import 'package:cdl_pro/core/utils/diagnostics.dart';
+import 'package:cdl_pro/core/utils/secure_storage_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'profile_state.dart';
+import 'provie_event.dart';
 
 class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
-  // firebase / secure storage (у вас уже были)
+  StreamSubscription<User?>? _authSubscription;
+  bool _closing = false;
+  String? _password;
   final FirebaseAuth _auth;
   final FirebaseFirestore firebaseStore;
   final SecureStorageService _storage;
 
-  // ➡️ новая зависимость
   final SharedPreferences _prefs;
 
   // 🔑 ключи, чтобы не писать строку руками
@@ -26,7 +29,7 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
 
   // ----------   КОНСТРУКТОР   ----------
   ProfileBloc({
-    required SharedPreferences prefs, // <--- передаём извне
+    required SharedPreferences prefs,
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
     SecureStorageService? storage,
@@ -57,7 +60,7 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
     ResetAuthError event,
     Emitter<ProfileState> emit,
   ) async {
-    emit(state.copyWith(errorMessage: null));
+    emit(state.copyWith(clearError: true));
   }
 
   Future<void> _togglePasswordVisibility(
@@ -70,7 +73,19 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
   // ───────── геттеры ─────────
   bool get isRemembered => _prefs.getBool(_kRememberMeKey) ?? false;
   String? getSavedEmail() => _prefs.getString(_kEmailKey);
-  String? getSavedPassword() => _prefs.getString(_kPasswordKey);
+  String? getSavedPassword() => isRemembered ? _password : null;
+
+  Future<void> _savePassword(String? password) async {
+    _password = password;
+    try {
+      await _storage.savePassword(password);
+    } catch (error) {
+      reportFailure('Update remembered password', error);
+    } finally {
+      // A failed secure write must never fall back to plaintext storage.
+      await _prefs.remove(_kPasswordKey);
+    }
+  }
 
   Future<void> _onRememberMeChanged(
     RememberMeChanged event,
@@ -85,23 +100,19 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
               ? event.email!
               : _prefs.getString(_kEmailKey);
       final pass =
-          event.password?.isNotEmpty == true
-              ? event.password!
-              : _prefs.getString(_kPasswordKey);
+          event.password?.isNotEmpty == true ? event.password! : _password;
 
       if (email != null) await _prefs.setString(_kEmailKey, email);
-      if (pass != null) await _prefs.setString(_kPasswordKey, pass);
+      await _savePassword(pass);
     } else {
       await _prefs.remove(_kEmailKey);
-      await _prefs.remove(_kPasswordKey);
+      await _savePassword(null);
     }
 
     emit(
       state.copyWith(
         rememberMe: event.rememberMe,
         savedEmail: event.rememberMe ? _prefs.getString(_kEmailKey) : null,
-        savedPassword:
-            event.rememberMe ? _prefs.getString(_kPasswordKey) : null,
       ),
     );
   }
@@ -110,43 +121,47 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
     InitializeProfile event,
     Emitter<ProfileState> emit,
   ) async {
-    final rememberMe = _prefs.getBool(_kRememberMeKey) ?? false;
-
+    // Firebase restores the native session. ID tokens are not custom tokens.
+    if (_closing) return;
+    _authSubscription ??= _auth.authStateChanges().listen((user) {
+      if (!_closing) add(UpdateProfile(user));
+    });
+    try {
+      final legacy = _prefs.getString(_kPasswordKey);
+      if (!isRemembered) {
+        await _savePassword(null);
+      } else if (legacy != null) {
+        await _savePassword(legacy);
+      } else {
+        _password = await _storage.readPassword();
+      }
+      await _storage.deleteToken();
+    } catch (error) {
+      reportFailure('Restore login preferences', error);
+    }
+    final current = _auth.currentUser;
     emit(
       state.copyWith(
-        rememberMe: rememberMe,
-        savedEmail: rememberMe ? _prefs.getString(_kEmailKey) : null,
-        savedPassword: rememberMe ? _prefs.getString(_kPasswordKey) : null,
+        user: current,
+        clearUser: current == null,
+        rememberMe: isRemembered,
+        savedEmail: isRemembered ? getSavedEmail() : null,
       ),
     );
+  }
 
-    User? current = _auth.currentUser;
-
-    if (current == null) {
-      final savedToken = await _storage.readToken();
-      if (savedToken != null) {
-        try {
-          await _auth.signInWithCustomToken(savedToken);
-          current = _auth.currentUser;
-        } catch (_) {
-          await _storage.deleteToken();
-        }
-      }
-    }
-
-    // подписка на изменения
-    _auth.authStateChanges().listen((User? user) {
-      add(UpdateProfile(user));
-    });
-
-    emit(state.copyWith(user: current, rememberMe: rememberMe));
+  @override
+  Future<void> close() async {
+    _closing = true;
+    await _authSubscription?.cancel();
+    await super.close();
   }
 
   Future<void> _signInWithEmailAndPassword(
     SignInWithEmailAndPassword event,
     Emitter<ProfileState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true, errorMessage: null));
+    emit(state.copyWith(isLoading: true, clearError: true));
 
     try {
       final cred = await _auth.signInWithEmailAndPassword(
@@ -154,12 +169,9 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
         password: event.password,
       );
 
-      final token = await cred.user?.getIdToken();
-      if (token != null) await _storage.writeToken(token);
-
       if (state.rememberMe) {
         await _prefs.setString(_kEmailKey, event.email);
-        await _prefs.setString(_kPasswordKey, event.password);
+        await _savePassword(event.password);
       }
 
       emit(
@@ -187,7 +199,7 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
     SignUpWithEmailAndPassword event,
     Emitter<ProfileState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true, errorMessage: null));
+    emit(state.copyWith(isLoading: true, clearError: true));
 
     try {
       final cred = await _auth.createUserWithEmailAndPassword(
@@ -199,9 +211,6 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
         'email': event.email,
         'createdAt': FieldValue.serverTimestamp(),
       });
-
-      final token = await cred.user?.getIdToken();
-      if (token != null) await _storage.writeToken(token);
 
       emit(
         state.copyWith(user: cred.user, isLoading: false, errorMessage: null),
@@ -227,7 +236,7 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
     SignInWithGoogle event,
     Emitter<ProfileState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true, errorMessage: null));
+    emit(state.copyWith(isLoading: true, clearError: true));
 
     try {
       final googleSignIn = GoogleSignIn.instance;
@@ -237,7 +246,7 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
       try {
         googleUser = await googleSignIn.authenticate();
       } on Exception catch (e) {
-        debugPrint('Google Sign-In canceled or failed: $e');
+        reportFailure('Google authentication', e);
         emit(state.copyWith(isLoading: false));
         return;
       }
@@ -262,9 +271,6 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
             });
       }
 
-      final token = await userCredential.user?.getIdToken();
-      if (token != null) await _storage.writeToken(token);
-
       emit(
         state.copyWith(
           user: userCredential.user,
@@ -282,7 +288,7 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
         ),
       );
     } catch (e) {
-      debugPrint('Google Sign-In Error: $e');
+      reportFailure('Google sign-in', e);
       emit(
         state.copyWith(
           isLoading: false,
@@ -296,7 +302,7 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
     SignInWithAppleEvent event,
     Emitter<ProfileState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true, errorMessage: null, lastEvent: event));
+    emit(state.copyWith(isLoading: true, clearError: true, lastEvent: event));
 
     try {
       // Проверка платформы
@@ -379,12 +385,6 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
             .set(userData, SetOptions(merge: true));
       }
 
-      // Сохранение токена
-      final token = await user.getIdToken();
-      if (token != null) {
-        await _storage.writeToken(token);
-      }
-
       // Успешное завершение
       emit(
         state.copyWith(
@@ -417,9 +417,9 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
           lastEvent: event,
         ),
       );
-    } catch (e, stackTrace) {
+    } catch (e) {
       // Неизвестная ошибка
-      debugPrint('Apple Sign-In Error: $e\n$stackTrace');
+      reportFailure('Apple sign-in', e);
       emit(
         state.copyWith(
           isLoading: false,
@@ -435,7 +435,12 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
     Emitter<ProfileState> emit,
   ) async {
     emit(
-      state.copyWith(user: event.user, isLoading: false, errorMessage: null),
+      state.copyWith(
+        user: event.user,
+        clearUser: event.user == null,
+        isLoading: false,
+        clearError: true,
+      ),
     );
   }
 
@@ -496,6 +501,10 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
         // 3. Удаляем токен
         await _storage.deleteToken();
 
+        await _prefs.remove(_kRememberMeKey);
+        await _prefs.remove(_kEmailKey);
+        await _savePassword(null);
+
         // 4. Явный выход из системы
         await _auth.signOut();
 
@@ -509,8 +518,8 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
           ),
         );
       }
-    } catch (e, stackTrace) {
-      debugPrint('Delete account error: $e\n$stackTrace');
+    } catch (e) {
+      reportFailure('Delete account', e);
       emit(
         state.copyWith(
           isLoading: false,

@@ -14,7 +14,7 @@
         android:name="com.google.android.gms.permission.AD_ID"
         tools:ignore="ProtectedPermissions"/>
     <application
-        android:label="cdl_pro"
+        android:label="CDL Pro"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

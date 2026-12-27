@@ -1,3 +1,4 @@
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:cdl_pro/core/core.dart';
 import 'package:cdl_pro/domain/models/models.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
@@ -101,21 +102,8 @@ class RoadSignQuizCard extends StatelessWidget {
                           child: Image.network(
                             sign.imageUrl,
                             fit: BoxFit.cover,
-                            // placeholder во время загрузки
-                            loadingBuilder: (context, child, loadingProgress) {
-                              if (loadingProgress == null) return child;
-                              return Container(
-                                color: Colors.grey.shade200,
-                                alignment: Alignment.center,
-                                child: const SizedBox(
-                                  height: 28,
-                                  width: 28,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                              );
-                            },
+                            frameBuilder: CdlProLoader.imageFrame,
+                            loadingBuilder: CdlProLoader.imageBuilder,
                             // обработка ошибки
                             errorBuilder:
                                 (context, error, stackTrace) => Container(

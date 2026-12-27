@@ -1,16 +1,16 @@
 import 'dart:io';
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:cdl_pro/core/core.dart';
 import 'package:cdl_pro/core/utils/utils.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
-import 'package:cdl_pro/presentation/blocs/cdl_tests_bloc/cdl_tests.dart';
 import 'package:cdl_pro/presentation/blocs/profile_bloc/profile.dart';
 import 'package:cdl_pro/presentation/pages/profile/widgets/widgets.dart';
 import 'package:cdl_pro/presentation/pages/settings/widgets/widgets.dart';
 import 'package:cdl_pro/router/routes.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:top_snackbar_flutter/custom_snack_bar.dart';
 import 'package:top_snackbar_flutter/top_snack_bar.dart';
@@ -120,7 +120,7 @@ class ProfileView extends StatelessWidget {
             ),
           ],
         ),
-//! LIST OF MISTAKES 
+        //! LIST OF MISTAKES
         // Container(
         //   color: Colors.black38,
         //   height: 100,
@@ -171,7 +171,6 @@ class ProfileView extends StatelessWidget {
         //     },
         //   ),
         // ),
-
         Spacer(),
         Center(
           child: SizedBox(
@@ -179,6 +178,9 @@ class ProfileView extends StatelessWidget {
             child: FutureBuilder<String>(
               future: AppVersionUtil.getAppVersion(),
               builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CdlProLoader.compact());
+                }
                 return CustomActionButton(
                   text: snapshot.data ?? '--',
                   trailingIcon: null,

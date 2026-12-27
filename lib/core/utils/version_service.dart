@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:cdl_pro/core/utils/diagnostics.dart';
 import 'package:dio/dio.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -21,7 +22,7 @@ class VersionService {
       }
       return null;
     } catch (e) {
-      print("❌ Version fetch error: $e");
+      reportFailure('Fetch app version', e);
       return null;
     }
   }
@@ -35,8 +36,6 @@ class VersionService {
 
     final latestVersion = data['latest_version'] as String?;
     if (latestVersion == null) return false;
-
-    print("Current version: $currentVersion, Latest: $latestVersion");
 
     return latestVersion != currentVersion;
   }

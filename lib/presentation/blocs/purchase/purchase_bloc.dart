@@ -1,18 +1,25 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:cdl_pro/presentation/blocs/purchase/purchase.dart';
-import 'package:flutter/material.dart';
+import 'package:cdl_pro/core/utils/diagnostics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
+import 'purchase_event.dart';
+import 'purchase_state.dart';
 
 class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
-  final InAppPurchase _iap = InAppPurchase.instance;
-  late final StreamSubscription<List<PurchaseDetails>> _subscription;
+  final InAppPurchase _iap;
+  StreamSubscription<List<PurchaseDetails>>? _subscription;
+  bool _closing = false;
 
-  PurchaseBloc() : super(PurchaseInitial()) {
+  PurchaseBloc({InAppPurchase? store})
+    : _iap = store ?? InAppPurchase.instance,
+      super(PurchaseInitial()) {
+    on<_PurchaseStreamFailed>(
+      (event, emit) => emit(PurchaseFailure('Purchase stream failed')),
+    );
     on<InitializePurchase>(_onInit);
     on<RestorePurchase>(_onRestore);
     on<BuyNonConsumableProduct>(_onBuyNonConsumable);
@@ -23,7 +30,7 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
     on<CancelLoading>(_onCancelLoading);
   }
 
-  final Set<String> productIds = {
+  final Set<String> productIds = const {
     'annual_subscription',
     'one_month_subscription',
     'one_week_subscription',
@@ -51,12 +58,13 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
       await _iap.buyNonConsumable(purchaseParam: purchaseParam);
 
       Future.delayed(const Duration(seconds: 1), () {
-        if (state is PremiumLoading) {
+        if (!_closing && state is PremiumLoading) {
           add(CancelLoading());
         }
       });
     } catch (e) {
-      emit(PurchaseFailure('Subscription purchase failed: $e'));
+      reportFailure('Subscription purchase failed', e);
+      emit(PurchaseFailure('Subscription purchase failed'));
     }
   }
 
@@ -64,9 +72,37 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
     emit(PurchaseInitial());
   }
 
-  Future<bool> _verifyPurchase(PurchaseDetails purchase) async {
-    // Базовая проверка для App Store: наличие локальных данных
-    return purchase.verificationData.localVerificationData.isNotEmpty;
+  // Local input checks only. Expiration and revocation require the store backend.
+  bool _hasStoreEvidence(PurchaseDetails purchase) {
+    final data = purchase.verificationData;
+    return productIds.contains(purchase.productID) &&
+        (purchase.status == PurchaseStatus.purchased ||
+            purchase.status == PurchaseStatus.restored) &&
+        (data.source == 'app_store' || data.source == 'google_play') &&
+        data.localVerificationData.trim().isNotEmpty &&
+        data.serverVerificationData.trim().isNotEmpty;
+  }
+
+  Future<bool> _restoreFromStoreKit() async {
+    final result = Completer<bool>();
+    final subscription = _iap.purchaseStream.listen(
+      (purchases) {
+        if (result.isCompleted) return;
+        if (purchases.any(_hasStoreEvidence)) result.complete(true);
+      },
+      onError: (Object error) {
+        if (!result.isCompleted) result.complete(false);
+      },
+    );
+    try {
+      await _iap.restorePurchases();
+      return await result.future.timeout(
+        const Duration(seconds: 5),
+        onTimeout: () => false,
+      );
+    } finally {
+      await subscription.cancel();
+    }
   }
 
   Future<void> _onCheckPastPurchases(
@@ -85,51 +121,19 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
         final purchasesResponse = await androidAddition.queryPastPurchases();
 
         for (final purchase in purchasesResponse.pastPurchases) {
-          if (productIds.contains(purchase.productID) &&
-              (purchase.status == PurchaseStatus.purchased ||
-                  purchase.status == PurchaseStatus.restored)) {
+          if (_hasStoreEvidence(purchase)) {
             emit(PurchaseSuccess());
             return;
           }
         }
       } else if (Platform.isIOS) {
-        final completer = Completer<bool>();
-        late final StreamSubscription sub;
-
-        sub = _iap.purchaseStream.listen((purchases) {
-          bool found = false;
-
-          for (final purchase in purchases) {
-            if (productIds.contains(purchase.productID) &&
-                (purchase.status == PurchaseStatus.purchased ||
-                    purchase.status == PurchaseStatus.restored)) {
-              found = true;
-              break;
-            }
-          }
-
-          if (!completer.isCompleted) {
-            completer.complete(found);
-            sub.cancel();
-          }
-        });
-
-        await _iap.restorePurchases();
-
-        final hasPurchases = await completer.future.timeout(
-          const Duration(seconds: 5),
-          onTimeout: () => false,
-        );
-
-        if (hasPurchases) {
+        if (await _restoreFromStoreKit()) {
           emit(PurchaseSuccess());
           return;
         }
-
-        await sub.cancel();
       }
     } catch (e) {
-      debugPrint('Error checking past purchases: $e');
+      reportFailure('Check past purchases', e);
     }
 
     emit(PurchaseInitial());
@@ -145,12 +149,14 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
       return;
     }
 
-    _subscription = _iap.purchaseStream.listen(
+    if (_closing) return;
+    _subscription ??= _iap.purchaseStream.listen(
       (purchases) {
-        add(HandlePurchaseUpdate(purchases));
+        if (!_closing) add(HandlePurchaseUpdate(purchases));
       },
       onError: (error) {
-        emit(PurchaseFailure('Stream error: $error'));
+        reportFailure('Purchase stream', error);
+        if (!_closing) add(_PurchaseStreamFailed());
       },
     );
 
@@ -162,43 +168,13 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
 
         emit(PremiumLoading());
 
-        final completer = Completer<bool>();
-        late final StreamSubscription tempSub;
-
-        tempSub = _iap.purchaseStream.listen((purchases) {
-          bool found = false;
-
-          for (final purchase in purchases) {
-            if (productIds.contains(purchase.productID) &&
-                (purchase.status == PurchaseStatus.purchased ||
-                    purchase.status == PurchaseStatus.restored)) {
-              found = true;
-              break;
-            }
-          }
-
-          if (!completer.isCompleted) {
-            completer.complete(found);
-            tempSub.cancel();
-          }
-        });
-
-        await _iap.restorePurchases();
-
-        final hasPurchases = await completer.future.timeout(
-          const Duration(seconds: 5),
-          onTimeout: () => false,
-        );
-
-        if (hasPurchases) {
+        if (await _restoreFromStoreKit()) {
           emit(PurchaseSuccess());
         } else {
           emit(PurchaseInitial());
         }
-
-        await tempSub.cancel();
       } catch (e) {
-        debugPrint('Error during iOS purchase initialization: $e');
+        reportFailure('Initialize StoreKit', e);
         emit(PurchaseInitial());
       }
     }
@@ -212,7 +188,8 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
       emit(PremiumLoading());
       await _iap.restorePurchases();
     } catch (e) {
-      emit(PurchaseFailure('Restore failed: $e'));
+      reportFailure('Restore failed', e);
+      emit(PurchaseFailure('Restore failed'));
     }
   }
 
@@ -235,12 +212,13 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
       await _iap.buyNonConsumable(purchaseParam: purchaseParam);
 
       Future.delayed(const Duration(seconds: 1), () {
-        if (state is PremiumLoading) {
+        if (!_closing && state is PremiumLoading) {
           add(CancelLoading());
         }
       });
     } catch (e) {
-      emit(PurchaseFailure('Purchase failed: $e'));
+      reportFailure('Purchase failed', e);
+      emit(PurchaseFailure('Purchase failed'));
     }
   }
 
@@ -258,11 +236,11 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
 
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
-          final isValid = await _verifyPurchase(purchase);
-          if (isValid) {
+          if (_hasStoreEvidence(purchase)) {
             emit(PurchaseSuccess());
           } else {
             emit(PurchaseFailure('Invalid purchase'));
+            continue;
           }
           break;
 
@@ -279,11 +257,14 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
   }
 
   @override
-  Future<void> close() {
-    _subscription.cancel();
-    return super.close();
+  Future<void> close() async {
+    _closing = true;
+    await _subscription?.cancel();
+    await super.close();
   }
 }
+
+class _PurchaseStreamFailed extends PurchaseEvent {}
 
 /// Делегат для iOS (StoreKit)
 class _ExamplePaymentQueueDelegate implements SKPaymentQueueDelegateWrapper {
