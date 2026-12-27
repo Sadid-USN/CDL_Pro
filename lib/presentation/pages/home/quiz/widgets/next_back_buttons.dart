@@ -1,6 +1,7 @@
 import 'package:cdl_pro/core/themes/themes.dart';
 import 'package:cdl_pro/core/utils/navigation_utils.dart';
 import 'package:cdl_pro/domain/models/tests_data_model.dart';
+import 'package:cdl_pro/domain/models/quiz_score.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:cdl_pro/presentation/blocs/cdl_tests_bloc/cdl_tests.dart';
 import 'package:cdl_pro/router/routes.dart';
@@ -34,17 +35,6 @@ class NextBackButtons extends StatelessWidget {
     required this.userAnswers,
   });
 
-  int _countWrongAnswers() {
-    int wrong = 0;
-    for (var question in allQuestions) {
-      final answer = userAnswers[question.question];
-      if (answer != null && answer != question.correctOption) {
-        wrong++;
-      }
-    }
-    return wrong;
-  }
-
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<CDLTestsBloc>();
@@ -59,7 +49,7 @@ class NextBackButtons extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: SizedBox(
-                       width: 135.w,
+                  width: 135.w,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       elevation: 0.1,
@@ -73,7 +63,10 @@ class NextBackButtons extends StatelessWidget {
                       ),
                     ),
                     onPressed: () => bloc.add(PreviousQuestionsEvent()),
-                    child: Text(LocaleKeys.previous.tr(),   style:AppTextStyles.manropeBold12,),
+                    child: Text(
+                      LocaleKeys.previous.tr(),
+                      style: AppTextStyles.manropeBold12,
+                    ),
                   ),
                 ),
               ),
@@ -86,15 +79,15 @@ class NextBackButtons extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: SizedBox(
-                  width: 135.w,
+                width: 135.w,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     shape: RoundedRectangleBorder(
-                 borderRadius: BorderRadius.circular(30.r),
+                      borderRadius: BorderRadius.circular(30.r),
                     ),
-                    padding:  EdgeInsets.symmetric(
-                         horizontal: 16.w,
-                        vertical: 12.h,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 16.w,
+                      vertical: 12.h,
                     ),
                   ),
                   onPressed: () {
@@ -104,7 +97,9 @@ class NextBackButtons extends StatelessWidget {
                     isLastQuestion
                         ? LocaleKeys.completeTheTest.tr()
                         : LocaleKeys.next.tr(),
-                    style:AppTextStyles.manropeBold12.copyWith(color: AppColors.lightBackground),
+                    style: AppTextStyles.manropeBold12.copyWith(
+                      color: AppColors.lightBackground,
+                    ),
                   ),
                 ),
               ),
@@ -123,10 +118,10 @@ class NextBackButtons extends StatelessWidget {
   }
 
   void _showResultsDialog(BuildContext context, CDLTestsBloc bloc) {
-    final total = allQuestions.length;
-    final wrong = _countWrongAnswers();
-    final errorRate = total > 0 ? wrong / total : 0;
-    final passed = errorRate <= 0.1; // Прошел, если ошибок ≤ 10%
+    final score = QuizScore(allQuestions, userAnswers);
+    final total = score.total;
+    final wrong = score.wrong;
+    final passed = score.passed;
 
     showGeneralDialog(
       context: context,
@@ -198,7 +193,7 @@ class NextBackButtons extends StatelessWidget {
                     ),
                     _buildResultRow(
                       LocaleKeys.correctAnswers.tr(),
-                      (total - wrong).toString(),
+                      score.correct.toString(),
                       AppColors.simpleGreen,
                     ),
                     _buildResultRow(
@@ -209,24 +204,16 @@ class NextBackButtons extends StatelessWidget {
                     SizedBox(height: 24.h),
 
                     // Кнопка "Work on Mistakes"
-                    if (!passed && errorRate > 0.1)
+                    if (!passed && score.mistakes.isNotEmpty)
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
                           onPressed: () {
-                            final mistakeQuestions =
-                                allQuestions.where((q) {
-                                  final ans = userAnswers[q.question];
-                                  return ans != null && ans != q.correctOption;
-                                }).toList();
-
-                            if (mistakeQuestions.isEmpty) return;
-
                             navigateToPage(
                               context,
                               route: QuizRoute(
                                 chapterTitle: chapterTitle,
-                                questions: mistakeQuestions,
+                                questions: score.mistakes,
                                 startIndex: 0,
                                 categoryKey: categoryKey,
                                 model: model,
@@ -234,10 +221,7 @@ class NextBackButtons extends StatelessWidget {
                             );
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor:
-                                errorRate < 0.1
-                                    ? AppColors.simpleGreen
-                                    : AppColors.errorColor,
+                            backgroundColor: AppColors.errorColor,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12.r),
                             ),

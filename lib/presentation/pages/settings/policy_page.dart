@@ -1,3 +1,5 @@
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:cdl_pro/core/constants/constants.dart';
 import 'package:cdl_pro/core/core.dart';
@@ -32,9 +34,7 @@ class PolicyPage extends StatelessWidget {
           .then((snap) => snap.docs.first),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
+          return const Scaffold(body: Center(child: CdlProLoader()));
         }
 
         if (!snapshot.hasData || !snapshot.data!.exists) {
@@ -65,9 +65,13 @@ class PolicyPage extends StatelessWidget {
                   child: Center(
                     child: Opacity(
                       opacity: 0.2,
-                      child: Image.asset(
-                        height: 200,
+                      child: SvgPicture.asset(
                         AppLogos.termOfUse,
+                        height: 180,
+                        colorFilter: ColorFilter.mode(
+                          Theme.of(context).colorScheme.onSurface,
+                          BlendMode.srcIn,
+                        ),
                         fit: BoxFit.contain,
                       ),
                     ),
@@ -116,9 +120,8 @@ class PolicyPage extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 elevation: 4,
-                               
                               ),
-                              child:  Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(Icons.open_in_new, size: 18),
@@ -133,7 +136,7 @@ class PolicyPage extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            SizedBox(height: 10.h,),
+                          SizedBox(height: 10.h),
 
                           // TextButton(
                           //   onPressed: () {
@@ -152,7 +155,6 @@ class PolicyPage extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(section.content),
-                             
                         ],
                       ),
                     );
@@ -181,8 +183,13 @@ class PolicyPage extends StatelessWidget {
                   child: Center(
                     child: Opacity(
                       opacity: 0.3,
-                      child: Image.asset(
+                      child: SvgPicture.asset(
                         AppLogos.privacyPolicyIcon,
+                        height: 180,
+                        colorFilter: ColorFilter.mode(
+                          Theme.of(context).colorScheme.onSurface,
+                          BlendMode.srcIn,
+                        ),
 
                         fit: BoxFit.contain,
                       ),
@@ -213,8 +220,7 @@ class PolicyPage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-
-                               if (index == 1)
+                          if (index == 1)
                             ElevatedButton(
                               onPressed: () {
                                 AppLauncher.openLinkUrl(
@@ -232,15 +238,14 @@ class PolicyPage extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 elevation: 4,
-                               
                               ),
-                              child:  Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(Icons.open_in_new, size: 18),
                                   SizedBox(width: 8),
                                   Text(
-                                  LocaleKeys.followTheLink.tr(),
+                                    LocaleKeys.followTheLink.tr(),
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w500,
@@ -249,7 +254,7 @@ class PolicyPage extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            SizedBox(height: 10.h,),
+                          SizedBox(height: 10.h),
                           Text(
                             section.title,
                             style: AppTextStyles.merriweatherBold14.copyWith(

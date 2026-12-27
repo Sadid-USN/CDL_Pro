@@ -1,4 +1,3 @@
-import 'package:cdl_pro/core/utils/utils.dart';
 import 'package:cdl_pro/domain/models/models.dart';
 import 'package:equatable/equatable.dart';
 
@@ -44,5 +43,5 @@ class NextSignEvent extends AbstractRoadSignEvent {}
 class PreviousSignEvent extends AbstractRoadSignEvent {}
 
 class LoadSavedAnswersEvent extends AbstractRoadSignEvent {}
-class ResetQuizEvent extends AbstractRoadSignEvent {}
 
+class ResetQuizEvent extends AbstractRoadSignEvent {}

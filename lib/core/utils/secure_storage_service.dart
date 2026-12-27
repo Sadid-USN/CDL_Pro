@@ -11,6 +11,15 @@ class SecureStorageService {
 
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
 
+  static const _passwordKey = 'remembered_password';
+
+  Future<String?> readPassword() => _secureStorage.read(key: _passwordKey);
+
+  Future<void> savePassword(String? password) =>
+      password == null
+          ? _secureStorage.delete(key: _passwordKey)
+          : _secureStorage.write(key: _passwordKey, value: password);
+
   /// Приватный конструктор
   SecureStorageService._internal();
 
@@ -95,6 +104,7 @@ class SecureStorageService {
 
   /// Удаляет всё (и токен, и ключ)
   Future<void> clearAll() async {
+    await savePassword(null);
     await _secureStorage.delete(key: _firebaseTokenKey);
     await _secureStorage.delete(key: _keyStorageKey);
   }

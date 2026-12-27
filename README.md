@@ -51,3 +51,14 @@ flutter build appbundle --release -t lib/main_dev.dart --flavor dev
 
 
 
+
+## Rive widget tests
+
+After `flutter pub get`, prepare the native library for the host running the
+tests. On macOS run the following commands. For Linux or Windows replace
+`macos` with `linux` or `windows`.
+
+```sh
+dart run rive_native:setup --platform macos
+flutter test
+```

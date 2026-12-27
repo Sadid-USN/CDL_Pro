@@ -3,6 +3,37 @@
 // ignore_for_file: constant_identifier_names
 
 abstract class  LocaleKeys {
+  static const chooseQuestion = 'chooseQuestion';
+  static const blockAnswered = 'blockAnswered';
+  static const answeredLabel = 'answeredLabel';
+  static const upNext = 'upNext';
+  static const unansweredLabel = 'unansweredLabel';
+  static const resumeQuestion = 'resumeQuestion';
+  static const reviewBlock = 'reviewBlock';
+  static const freeBlock = 'freeBlock';
+  static const progressUnavailable = 'progressUnavailable';
+  static const loading = 'loading';
+  static const questionBlocks = 'questionBlocks';
+  static const questionBlock = 'questionBlock';
+  static const questionsLeft = 'questionsLeft';
+  static const blockLocked = 'blockLocked';
+  static const catalogTotal = 'catalogTotal';
+  static const catalogFree = 'catalogFree';
+  static const catalogAvailable = 'catalogAvailable';
+  static const catalogGuest = 'catalogGuest';
+  static const catalogEmpty = 'catalogEmpty';
+  static const catalogError = 'catalogError';
+  static const catalogRetry = 'catalogRetry';
+  static const catalogCached = 'catalogCached';
+  static const catalogNoCache = 'catalogNoCache';
+  static const homePractice = 'homePractice';
+  static const homeTitle = 'homeTitle';
+  static const homeHint = 'homeHint';
+  static const homeStart = 'homeStart';
+  static const homeSections = 'homeSections';
+  static const homeCategories = 'homeCategories';
+  static const homeInspection = 'homeInspection';
+  static const homeSigns = 'homeSigns';
   static const home = 'home';
   static const tests = 'tests';
   static const profile = 'profile';

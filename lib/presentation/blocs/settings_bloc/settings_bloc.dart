@@ -1,21 +1,32 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:cdl_pro/core/utils/utils.dart';
+import 'package:cdl_pro/core/extensions/app_data_typex.dart';
+import 'package:cdl_pro/data/impl/study_catalog_repository.dart';
+import 'package:cdl_pro/core/extensions/app_language_ext.dart';
+import 'package:cdl_pro/core/utils/diagnostics.dart';
+import 'package:cdl_pro/core/utils/enums.dart';
 import 'package:cdl_pro/domain/models/models.dart';
-import 'package:cdl_pro/presentation/blocs/settings_bloc/settings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:talker_flutter/talker_flutter.dart';
+import '../test_catalog_cubit.dart';
+import 'settings_event.dart';
+import 'settings_state.dart';
 
 class SettingsBloc extends Bloc<AbstractSettingsEvent, SettingsState> {
-  final FirebaseFirestore firebaseStore = FirebaseFirestore.instance;
-  late SharedPreferences prefs;
+  final StudyCatalogRepository _catalog;
+  final SharedPreferences prefs;
 
-  SettingsBloc() : super(SettingsState.initial()) {
-    on<InitializeSettings>(_onInitializeSettings);
+  SettingsBloc(this._catalog, {required this.prefs})
+    : super(
+        SettingsState.initial().copyWith(
+          isDarkMode: prefs.getBool('themeMode') ?? false,
+          selectedLang: _getLanguageEnum(
+            prefs.getString('selectedLang') ?? 'en',
+          ),
+        ),
+      ) {
     on<LoadSavedLanguage>(_onLoadSavedLanguage);
     on<ChangeLanguage>(_onChangeLanguage);
     on<UploadData>(_onUploadData);
@@ -25,7 +36,7 @@ class SettingsBloc extends Bloc<AbstractSettingsEvent, SettingsState> {
     on<ChangeTheme>(_onChangeTheme);
     on<LoadData>(_onLoadDataType);
 
-    add(InitializeSettings());
+    add(const LoadData());
   }
 
   Stream<QuerySnapshot>? get collection => state.collectionStream;
@@ -52,43 +63,43 @@ class SettingsBloc extends Bloc<AbstractSettingsEvent, SettingsState> {
     SetCollection event,
     Emitter<SettingsState> emit,
   ) async {
-    final stream = _getQuizCollection(event.collectionName).snapshots();
+    final stream = _catalog.watch(event.collectionName);
     emit(state.copyWith(collectionStream: stream));
   }
 
   void _onLoadDataType(LoadData event, Emitter<SettingsState> emit) {
-    final testsStream = _getQuizCollection(state.selectedType).snapshots();
+    final testsStream = _catalog.watch(state.selectedType);
     emit(state.copyWith(collectionStream: testsStream));
   }
 
+  static AppDataType _testsType(AppLanguage language) => switch (language) {
+    AppLanguage.english => AppDataType.cdlTests,
+    AppLanguage.russian => AppDataType.cdlTestsRu,
+    AppLanguage.ukrainian => AppDataType.cdlTestsUk,
+    AppLanguage.spanish => AppDataType.cdlTestsEs,
+  };
+
+  // The persistent tests tab must never follow the signs or inspection stream.
+  Stream<CatalogSnapshot> watchTests(AppLanguage language) =>
+      StudyCatalogRepository.testsFrom(_catalog.watch(_testsType(language)));
+
   void _onChangeType(ChangeType event, Emitter<SettingsState> emit) {
-    emit(state.copyWith(selectedType: event.newType));
-    add(const LoadData()); // This will trigger data loading for the new type
+    final type =
+        event.newType == AppDataType.cdlTests
+            ? _testsType(state.selectedLang)
+            : event.newType;
+    emit(
+      state.copyWith(
+        selectedType: type,
+        collectionStream: _catalog.watch(type),
+      ),
+    );
   }
 
   void _onChangeTheme(ChangeTheme event, Emitter<SettingsState> emit) async {
     final newThemeMode = !state.isDarkMode;
     await prefs.setBool('themeMode', newThemeMode);
     emit(state.copyWith(isDarkMode: newThemeMode));
- 
-  }
-
-  void _onInitializeSettings(
-    InitializeSettings event,
-    Emitter<SettingsState> emit,
-  ) async {
-    prefs = await SharedPreferences.getInstance();
-
-    final savedThemeMode = prefs.getBool('themeMode') ?? false;
-    final savedLang = prefs.getString('selectedLang');
-    final initialLanguage =
-        savedLang != null ? _getLanguageEnum(savedLang) : AppLanguage.english;
-
-    emit(
-      state.copyWith(isDarkMode: savedThemeMode, selectedLang: initialLanguage),
-    );
-
-    add(const LoadData());
   }
 
   void _onIncrementTapCount(
@@ -98,31 +109,7 @@ class SettingsBloc extends Bloc<AbstractSettingsEvent, SettingsState> {
     emit(state.copyWith(tapCount: state.tapCount + 1));
   }
 
-  Stream<QuerySnapshot> getQuizStream() =>
-      _getQuizCollection(state.selectedType).snapshots();
-
-  CollectionReference<Map<String, dynamic>> _getQuizCollection(
-    AppDataType dataType,
-  ) {
-    switch (dataType) {
-      case AppDataType.cdlTests:
-        return firebaseStore.collection('CDLTests');
-      case AppDataType.cdlTestsRu:
-        return firebaseStore.collection('CDLTestsRu');
-      case AppDataType.cdlTestsUk:
-        return firebaseStore.collection('CDLTestsUk');
-      case AppDataType.cdlTestsEs:
-        return firebaseStore.collection('CDLTestsEs');
-      case AppDataType.roadSign:
-        return firebaseStore.collection('RoadSign');
-      case AppDataType.tripInseption:
-        return firebaseStore.collection('PreTripInseption');
-      case AppDataType.termsOfUse:
-        return firebaseStore.collection('termsOfUse');
-      case AppDataType.privacyPolicy:
-        return firebaseStore.collection('PrivacyPolicy');
-    }
-  }
+  Stream<QuerySnapshot> getQuizStream() => _catalog.watch(state.selectedType);
 
   void _onLoadSavedLanguage(
     LoadSavedLanguage event,
@@ -153,8 +140,11 @@ class SettingsBloc extends Bloc<AbstractSettingsEvent, SettingsState> {
     emit(state.copyWith(loadingStatus: LoadingStatus.loading));
 
     try {
-      final quizCollection = _getQuizCollection(state.selectedType);
-      final assetPath = _getAssetPath(state.selectedType);
+      final firebaseStore = FirebaseFirestore.instance;
+      final quizCollection = firebaseStore.collection(
+        state.selectedType.collectionName,
+      );
+      final assetPath = state.selectedType.assetPath;
 
       final manifestContent = await rootBundle.loadString('AssetManifest.json');
       final Map<String, dynamic> manifestMap = json.decode(manifestContent);
@@ -217,30 +207,9 @@ class SettingsBloc extends Bloc<AbstractSettingsEvent, SettingsState> {
 
       await batch.commit();
       emit(state.copyWith(loadingStatus: LoadingStatus.completed));
-    } catch (error, stack) {
-      GetIt.instance<Talker>().handle(error, stack);
+    } catch (error) {
+      reportFailure('Upload catalog', error);
       emit(state.copyWith(loadingStatus: LoadingStatus.error));
-    }
-  }
-
-  String _getAssetPath(AppDataType dataType) {
-    switch (dataType) {
-      case AppDataType.cdlTests:
-        return 'assets/DB/tests';
-      case AppDataType.cdlTestsRu:
-        return 'assets/DB/tests_ru';
-      case AppDataType.cdlTestsUk:
-        return 'assets/DB/tests_uk';
-      case AppDataType.cdlTestsEs:
-        return 'assets/DB/tests_es';
-      case AppDataType.roadSign:
-        return 'assets/DB/road_signs';
-      case AppDataType.tripInseption:
-        return 'assets/DB/trip_inspection';
-      case AppDataType.termsOfUse:
-        return 'assets/DB/terms_of_use';
-      case AppDataType.privacyPolicy:
-        return 'assets/DB/privacy_policy';
     }
   }
 
@@ -258,34 +227,11 @@ class SettingsBloc extends Bloc<AbstractSettingsEvent, SettingsState> {
     }
   }
 
-  /// Получение `AppLanguage` по коду
-  AppLanguage _getLanguageEnum(String languageCode) {
-    switch (languageCode) {
-      case 'en':
-        return AppLanguage.english;
-      case 'ru':
-        return AppLanguage.russian;
-      case 'uk':
-        return AppLanguage.ukrainian;
-      case 'es':
-        return AppLanguage.spanish;
-      default:
-        return AppLanguage.english;
-    }
-  }
+  static AppLanguage _getLanguageEnum(String code) =>
+      AppLanguage.values.firstWhere(
+        (language) => language.code == code,
+        orElse: () => AppLanguage.english,
+      );
 
-  /// Получение строкового кода по языку
-  static String getLanguageCode(AppLanguage language) {
-    switch (language) {
-      case AppLanguage.english:
-        return 'en';
-      case AppLanguage.ukrainian:
-        return 'uk';
-      case AppLanguage.russian:
-        return 'ru';
-      case AppLanguage.spanish:
-        return 'es';
-    }
-  }
+  static String getLanguageCode(AppLanguage language) => language.code;
 }
-

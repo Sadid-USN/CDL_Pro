@@ -1,50 +1,32 @@
-class AppLogos {
-  //SVGS PATH
-  static const String home = 'assets/svgs/home.svg';
-  static const String tests = 'assets/svgs/tests.svg';
-  static const String profile = 'assets/svgs/profile.svg';
-  static const String settings = 'assets/svgs/settings.svg';
-  static const String language = 'assets/svgs/language.svg';
-  static const String premium = 'assets/svgs/premium.svg';
-  static const String lockClosed = 'assets/svgs/lock_closed.svg';
-  static const String correct = 'assets/svgs/correct.svg';
-  static const String wrong = 'assets/svgs/wrong.svg';
-  static const String explanation = 'assets/svgs/explanation.svg';
-  static const String checked = 'assets/svgs/checked.svg';
-  static const String reset = 'assets/svgs/reset.svg';
-  static const String gallery = 'assets/svgs/gallery.svg';
-  static const String appleIcon = 'assets/svgs/apple_icon.svg';
-  static const String googleIcon = 'assets/svgs/google_icon.svg';
-  static const String privacyIcon = 'assets/svgs/privacyIcon.svg';
-
-
-  //JSON PATH
-  static const String truckLoader = 'assets/lottie/truck_loader.json';
-  static const String movingTruck = 'assets/lottie/moving_truck.json';
-  static const String premiumCrown = 'assets/lottie/premium_crown.json';
-
-  //Images PNG PATH
-
-   static const String cdlTest = 'assets/images/cdl_tests.png';
-   static const String roadSigns = 'assets/images/road_signs.png';
-   static const String preTripInspection = 'assets/images/pre_trip_inspection.png';
-
-   static const String cdlTest1 = 'assets/images/cdl_tests1.png';
-   static const String roadSigns1 = 'assets/images/road_signs1.png';
-   static const String preTripInspection1 = 'assets/images/pre_trip_inspection1.png';
-
-
-
-   static const String generalKnowlage = 'assets/images/general_knowlage.png';
-   static const String tanker = 'assets/images/tanker.png';
-   static const String combination = 'assets/images/combination.png';
-   static const String airbrake = 'assets/images/airbrake.png';
-   static const String doubleAndTriple = 'assets/images/doubleAndTriple.png';
-   static const String hazMat = 'assets/images/hazmat.png';
-   static const String termOfUse = 'assets/icons/privacyPolicy.png';
-   static const String privacyPolicyIcon = 'assets/icons/privacyPolicyIcon.png';
-   static const String truck = 'assets/icons/truck.png';
-
-
-
+abstract final class AppLogos {
+  static const _icons = 'assets/svg/icons';
+  static const homeMark = 'tool/launcher/cdl_pro.svg';
+  static const homeTruck = 'assets/branding/home_truck.svg';
+  static const back = '$_icons/back.svg';
+  static const arrowRight = '$_icons/arrow_right.svg';
+  static const chevron = '$_icons/chevron.svg';
+  static const home = '$_icons/home.svg';
+  static const profile = '$_icons/account.svg';
+  static const settings = '$_icons/settings.svg';
+  static const language = '$_icons/language.svg';
+  static const lockClosed = '$_icons/lock.svg';
+  static const correct = '$_icons/passed.svg';
+  static const wrong = '$_icons/failed.svg';
+  static const explanation = '$_icons/info.svg';
+  static const gallery = '$_icons/eye.svg';
+  static const appleIcon = 'assets/branding/apple_icon.svg';
+  static const googleIcon = 'assets/branding/google_icon.svg';
+  static const premiumCrown = 'assets/lottie/premium_crown.json';
+  static const cdlTests = '$_icons/cdl_tests.svg';
+  static const roadSigns = '$_icons/road_signs.svg';
+  static const preTripInspection = '$_icons/pre_trip.svg';
+  static const generalKnowledge = '$_icons/general_knowledge.svg';
+  static const tanker = '$_icons/tanker.svg';
+  static const combination = '$_icons/combination.svg';
+  static const airBrakes = '$_icons/air_brakes.svg';
+  static const doubleAndTriple = '$_icons/double_triple.svg';
+  static const hazMat = '$_icons/hazmat.svg';
+  static const termOfUse = '$_icons/terms.svg';
+  static const privacyPolicyIcon = '$_icons/privacy.svg';
+  static const truck = '$_icons/truck.svg';
 }

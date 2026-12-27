@@ -1,292 +1,264 @@
-import 'package:cdl_pro/core/constants/constants.dart';
-import 'package:cdl_pro/core/themes/themes.dart';
-import 'package:cdl_pro/core/utils/navigation_utils.dart';
-import 'package:cdl_pro/domain/models/models.dart';
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
+import 'package:cdl_pro/core/constants/app_logos.dart';
+import 'package:cdl_pro/core/extensions/chapters_extentions.dart';
+import 'package:cdl_pro/core/themes/study_theme.dart';
+import 'package:cdl_pro/core/utils/study_action.dart';
+import 'package:cdl_pro/domain/models/tests_data_model.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
-import 'package:cdl_pro/router/routes.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cdl_pro/presentation/blocs/test_catalog_cubit.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
-import 'package:flutter_svg/svg.dart';
+import '../widgets/test_category_card.dart';
+import '../widgets/catalog_header.dart';
 
 class CDLTestsView extends StatelessWidget {
-  final List<QueryDocumentSnapshot> docs;
-
-  const CDLTestsView({super.key, required this.docs});
+  const CDLTestsView({
+    super.key,
+    required this.state,
+    required this.guest,
+    required this.onProfile,
+    required this.onBack,
+    required this.onRetry,
+    required this.onCategory,
+  });
+  final CatalogState state;
+  final bool guest;
+  final VoidCallback onProfile;
+  final VoidCallback onBack, onRetry;
+  final void Function(String, TestsDataModel) onCategory;
 
   @override
   Widget build(BuildContext context) {
-    if (docs.isEmpty) {
-      return const Center(child: Text('No data available'));
-    }
-
-    final data = docs.first.data() as Map<String, dynamic>;
-    final model = TestsDataModel.fromJson(data);
-
-    // Создаем список глав с помощью метода расширения
-    final chapters = model.chapters.toChapterList(context);
-
-    return AnimationLimiter(
-      child: ListView.builder(
-        itemCount: chapters.length,
-        padding: EdgeInsets.only(right: 8.w, left: 8.w, top: 8.w, bottom: 25.h),
-
-        itemBuilder: (context, index) {
-          final chapter = chapters[index];
-
-          return AnimationConfiguration.staggeredList(
-            position: index,
-            duration: const Duration(milliseconds: 600),
-            child: FlipAnimation(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: 4.h),
-                child: _CategoryCard(
-                  image: chapter.image,
-                  title: chapter.title,
-                  totalQuestions: chapter.total,
-                  freeQuestions: chapter.freeLimit,
-                  onTap: () {
-                    navigateToPage(
-                      context,
-                      route: OverviewCategoryRoute(
-                        categoryKey: chapter.key,
-                        model: model,
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-// Расширение для Chapters, которое преобразует свойства в список
-extension ChaptersExtension on Chapters {
-  List<ChapterItem> toChapterList(BuildContext context) {
-    String getLocalizedTitle(
-      BuildContext context,
-      String localizedKey,
-      String englishTitle,
-    ) {
-      final currentLocale = context.locale.languageCode;
-      if (currentLocale == 'en') {
-        return localizedKey;
-      } else {
-        return '$localizedKey $englishTitle';
-      }
-    }
-
-    return [
-      ChapterItem(
-        image: AppLogos.generalKnowlage,
-        key: 'general_knowledge',
-        title: getLocalizedTitle(
-          context,
-          LocaleKeys.generalKnowledge.tr(),
-          'GeneralKnowledge',
-        ),
-        total: generalKnowledge.total,
-        freeLimit: generalKnowledge.freeLimit,
-      ),
-      ChapterItem(
-        image: AppLogos.combination,
-        key: 'combination',
-        title: getLocalizedTitle(
-          context,
-          LocaleKeys.combination.tr(),
-          "Combination",
-        ),
-
-        total: combination.total,
-        freeLimit: combination.freeLimit,
-      ),
-      ChapterItem(
-        image: AppLogos.airbrake,
-        key: 'airBrakes',
-        title: getLocalizedTitle(
-          context,
-          LocaleKeys.airBrakes.tr(),
-          'AirBrakes',
-        ),
-        total: airBrakes.total,
-        freeLimit: airBrakes.freeLimit,
-      ),
-      ChapterItem(
-        image: AppLogos.tanker,
-        key: 'tanker',
-        title: getLocalizedTitle(context, LocaleKeys.tanker.tr(), 'Tanker'),
-        total: tanker.total,
-        freeLimit: tanker.freeLimit,
-      ),
-      ChapterItem(
-        image: AppLogos.doubleAndTriple,
-        key: 'doubleAndTriple',
-        title: getLocalizedTitle(
-          context,
-          LocaleKeys.doubleAndTriple.tr(),
-          'Double&Triple',
-        ),
-        total: doubleAndTriple.total,
-        freeLimit: doubleAndTriple.freeLimit,
-      ),
-      ChapterItem(
-        image: AppLogos.hazMat,
-        key: 'hazMat',
-        title: getLocalizedTitle(context, LocaleKeys.hazMat.tr(), 'HazMat'),
-        total: hazMat.total,
-        freeLimit: hazMat.freeLimit,
-      ),
-    ];
-  }
-}
-
-// Модель для представления главы
-class ChapterItem {
-  final String image;
-  final String key;
-  final String title;
-  final int total;
-  final int freeLimit;
-
-  ChapterItem({
-    required this.image,
-    required this.key,
-    required this.title,
-    required this.total,
-    required this.freeLimit,
-  });
-}
-
-class _CategoryCard extends StatelessWidget {
-  final String image;
-  final String title;
-  final int totalQuestions;
-  final int freeQuestions;
-  final VoidCallback onTap;
-
-  const _CategoryCard({
-    required this.image,
-    required this.title,
-    required this.totalQuestions,
-    required this.freeQuestions,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      elevation: 1.5,
-      borderRadius: BorderRadius.circular(100.r), // Circular shape
-      child: InkWell(
-        borderRadius: BorderRadius.circular(100.r),
-        onTap: onTap,
-        child: Container(
-          height: 100.h, // Match the height of ElevatedContainer
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(60.r),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppColors.greyshade400, AppColors.lightPrimary],
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+    final colors = StudyTheme.of(context);
+    return SafeArea(
+      bottom: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 650),
+          child: Column(
             children: [
-        
-              Container(
-                margin: EdgeInsets.only(left: 10.w, right: 10.w),
-                width: 70.w,
-                height: 70.w,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  image: DecorationImage(
-                    image: AssetImage(image),
-                    fit: BoxFit.cover,
-                  ),
-                  border: Border.all(color: Colors.white, width: 2.w),
-                ),
+              CatalogHeader(
+                title: context.tr(LocaleKeys.cdlTests),
+                onBack: onBack,
+                onProfile: onProfile,
               ),
-
-             SizedBox(width: 10.w,),
               Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Title
-                    Text(
-                      title,
-                      style: AppTextStyles.merriweather14.copyWith(
-                        color: AppColors.lightBackground,
+                child: SingleChildScrollView(
+                  key: const PageStorageKey("catalog-categories"),
+                  primary: false,
+                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        context.tr(LocaleKeys.homeHint),
+                        style: TextStyle(
+                          inherit: false,
+                          color: colors.muted,
+                          fontSize: 15,
+                        ),
                       ),
-                    ),
-                
-                    SizedBox(height: 10.h),
-                
-                    // Chips row
-                    Row(
-                      children: [
-                        _buildInfoChip(
-                          premium: true,
-                          LocaleKeys.total.tr(
-                            namedArgs: {"totalQuestions": "$totalQuestions"},
-                          ),
-                          AppColors.black54
-                        ),
-                        SizedBox(width: 5.w),
-                        _buildInfoChip(
-                          LocaleKeys.free.tr(
-                            namedArgs: {"freeQuestions": "$freeQuestions"},
-                          ),
-                       AppColors.black54
-                        ),
+                      if (guest) ...[
+                        const SizedBox(height: 10),
+                        _GuestNotice(onLogin: onProfile),
                       ],
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      switch (state) {
+                        CatalogLoading() => const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 32),
+                          child: Center(child: CdlProLoader()),
+                        ),
+                        CatalogFailed() => _Retry(
+                          message: LocaleKeys.catalogError,
+                          onRetry: onRetry,
+                        ),
+                        CatalogReady(:final data) => _CatalogBody(
+                          data: data,
+                          onRetry: onRetry,
+                          onCategory: onCategory,
+                        ),
+                      },
+                    ],
+                  ),
                 ),
               ),
-
-              SizedBox(width: 10.w),
             ],
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildInfoChip(String text, Color color, {bool premium = false}) {
-    return Chip(
-      backgroundColor: color,
-      label: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (premium)
-            SvgPicture.asset(
-              AppLogos.premium,
-              height: 12.h,
-              colorFilter: ColorFilter.mode(
-                AppColors.goldenSoft,
-                BlendMode.srcIn,
+class _CatalogBody extends StatelessWidget {
+  const _CatalogBody({
+    required this.data,
+    required this.onRetry,
+    required this.onCategory,
+  });
+  final CatalogSnapshot data;
+  final VoidCallback onRetry;
+  final void Function(String, TestsDataModel) onCategory;
+  @override
+  Widget build(BuildContext context) {
+    final model = data.model;
+    if (model == null) {
+      return _Retry(
+        message:
+            data.cached ? LocaleKeys.catalogNoCache : LocaleKeys.catalogEmpty,
+        onRetry: onRetry,
+      );
+    }
+    final chapters = model.chapters.toMap().entries.toList();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        const gap = 10.0;
+        final width = (constraints.maxWidth - gap) / 2;
+        final columns = width >= 137 * scale ? 2 : 1;
+        final narrow = columns == 2 && width < 155 * scale;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (data.cached)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(
+                  context.tr(LocaleKeys.catalogCached),
+                  style: TextStyle(
+                    inherit: false,
+                    color: StudyTheme.of(context).muted,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            for (int i = 0; i < chapters.length; i += columns) ...[
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: columns == 2 ? (narrow ? 152 : 172) : 0,
+                ),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final item in chapters.skip(i).take(columns)) ...[
+                        if (item != chapters[i]) const SizedBox(width: gap),
+                        Expanded(
+                          child: TestCategoryCard(
+                            key: ValueKey(item.key),
+                            category: item.key,
+                            narrow: narrow,
+                            reserveAvailability: chapters
+                                .skip(i)
+                                .take(columns)
+                                .any(
+                                  (entry) =>
+                                      entry.value.questions.length !=
+                                      entry.value.total,
+                                ),
+                            chapter: item.value,
+                            onTap: () => onCategory(item.key, model),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _GuestNotice extends StatelessWidget {
+  const _GuestNotice({required this.onLogin});
+  final VoidCallback onLogin;
+  @override
+  Widget build(BuildContext context) {
+    final colors = StudyTheme.of(context);
+    final hint = Text(
+      context.tr(LocaleKeys.catalogGuest),
+      style: TextStyle(
+        inherit: false,
+        fontSize: 13,
+        height: 1.2,
+        color: colors.text,
+      ),
+    );
+    final login = Text(
+      context.tr(LocaleKeys.signIn),
+      style: TextStyle(
+        inherit: false,
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: colors.accent,
+      ),
+    );
+    final large = MediaQuery.textScalerOf(context).scale(14) > 17;
+    return StudyAction(
+      onTap: onLogin,
+      decoration: colors.panel(radius: 14, highlighted: true),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        child: Row(
+          children: [
+            StudyIcon(AppLogos.lockClosed, colors.accent, size: 22),
+            const SizedBox(width: 9),
+            if (large)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [login, const SizedBox(height: 6), hint],
+                ),
+              )
+            else ...[
+              Expanded(child: hint),
+              const SizedBox(width: 8),
+              login,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Retry extends StatelessWidget {
+  const _Retry({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+  @override
+  Widget build(BuildContext context) {
+    final colors = StudyTheme.of(context);
+    return Column(
+      children: [
+        Text(
+          context.tr(message),
+          textAlign: TextAlign.center,
+          style: TextStyle(inherit: false, color: colors.text, fontSize: 16),
+        ),
+        const SizedBox(height: 14),
+        StudyAction(
+          onTap: onRetry,
+          decoration: colors.panel(highlighted: true),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              context.tr(LocaleKeys.catalogRetry),
+              style: TextStyle(
+                inherit: false,
+                color: colors.accent,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
               ),
             ),
-          SizedBox(width: 4.w),
-          Text(
-            text,
-            style: AppTextStyles.bold8.copyWith(
-              color: AppColors.lightBackground,
-            ),
           ),
-        ],
-      ),
-      side: BorderSide.none,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+      ],
     );
   }
 }

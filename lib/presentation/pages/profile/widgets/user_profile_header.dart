@@ -1,3 +1,4 @@
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:cdl_pro/core/themes/themes.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -45,6 +46,12 @@ class UserProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fallback = Text(
+      initials,
+      style: AppTextStyles.merriweatherBold20.copyWith(
+        color: AppColors.lightBackground,
+      ),
+    );
     return GestureDetector(
       onTap: () {
         Clipboard.setData(ClipboardData(text: uid));
@@ -80,18 +87,22 @@ class UserProfileHeader extends StatelessWidget {
                   backgroundColor: Colors.white,
                   child: CircleAvatar(
                     radius: 47,
-                    backgroundImage:
-                        photoUrl != null ? NetworkImage(photoUrl!) : null,
                     backgroundColor: AppColors.softBlack,
                     child:
-                        photoUrl == null
-                            ? Text(
-                              initials,
-                              style: AppTextStyles.merriweatherBold20.copyWith(
-                                color: AppColors.lightBackground,
+                        photoUrl == null || photoUrl!.isEmpty
+                            ? fallback
+                            : ClipOval(
+                              child: Image.network(
+                                photoUrl!,
+                                width: 94,
+                                height: 94,
+                                fit: BoxFit.cover,
+                                frameBuilder: CdlProLoader.imageFrame,
+                                loadingBuilder: CdlProLoader.imageBuilder,
+                                errorBuilder:
+                                    (_, _, _) => Center(child: fallback),
                               ),
-                            )
-                            : null,
+                            ),
                   ),
                 ),
 

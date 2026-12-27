@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:cdl_pro/core/errors/error.dart';
 import 'package:cdl_pro/core/themes/themes.dart';
@@ -167,7 +168,6 @@ class _SignUpPageState extends State<SignUpPage> {
 
                     TextButton(
                       onPressed: () {
-                        
                         navigateToPage(
                           context,
                           route: ProfileRoute(),
@@ -230,7 +230,7 @@ class _SignUpPageState extends State<SignUpPage> {
       ),
       child:
           state.isLoading
-              ? const CircularProgressIndicator()
+              ? const CdlProLoader.compact()
               : Text(LocaleKeys.signUp.tr()),
     );
   }

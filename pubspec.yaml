@@ -35,6 +35,7 @@ dependencies:
   shared_preferences: ^2.5.5
 
   flutter_hooks: ^0.21.3
+  vibration: ^3.3.0
   lottie: ^3.6.1
   dropdown_button2: ^3.1.0
 
@@ -56,7 +57,7 @@ dependencies:
 
   sqflite: ^2.4.4
   path: ^1.9.1
-  introduction_screen: ^5.0.1
+  rive: ^0.15.0
 
 
 dev_dependencies:
@@ -75,10 +76,10 @@ flutter:
 
   assets:
     - assets/translations/
-    - assets/images/
-    - assets/svgs/
-    - assets/lottie/
-    - assets/icons/
+    - assets/svg/icons/
+    - assets/branding/
+    - tool/launcher/cdl_pro.svg
+    - assets/lottie/premium_crown.json
     - assets/DB/tests/
     - assets/DB/tests_ru/
     - assets/DB/tests_uk/
@@ -91,12 +92,19 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/icons/truck_icon.png"
+  image_path: "tool/launcher/cdl_pro.png"
+  adaptive_icon_background: "#F6E5E4"
+  adaptive_icon_foreground: "tool/launcher/foreground.png"
+  adaptive_icon_monochrome: "tool/launcher/monochrome.png"
+  adaptive_icon_foreground_inset: 19
   remove_alpha_ios: true
 
 flutter_native_splash:
-  color: "#ffffff"
-  image: "assets/icons/truck.png"
+  color: "#11121D"
+  image: "tool/launcher/splash.png"
+  android_12:
+    color: "#11121D"
+    image: "tool/launcher/splash_android12.png"
   android: true
   ios: true
   web: false

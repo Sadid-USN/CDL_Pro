@@ -67,11 +67,12 @@ class ImagesRouteArgs {
     if (identical(this, other)) return true;
     if (other is! ImagesRouteArgs) return false;
     return key == other.key &&
-        const ListEquality().equals(imageUrls, other.imageUrls);
+        const ListEquality<String>().equals(imageUrls, other.imageUrls);
   }
 
   @override
-  int get hashCode => key.hashCode ^ const ListEquality().hash(imageUrls);
+  int get hashCode =>
+      key.hashCode ^ const ListEquality<String>().hash(imageUrls);
 }
 
 /// generated route for
@@ -270,6 +271,7 @@ class ProfileRoute extends PageRouteInfo<void> {
 class QuizRoute extends PageRouteInfo<QuizRouteArgs> {
   QuizRoute({
     Key? key,
+    String? initialQuestionId,
     required String chapterTitle,
     required List<Question> questions,
     required int startIndex,
@@ -280,6 +282,7 @@ class QuizRoute extends PageRouteInfo<QuizRouteArgs> {
          QuizRoute.name,
          args: QuizRouteArgs(
            key: key,
+           initialQuestionId: initialQuestionId,
            chapterTitle: chapterTitle,
            questions: questions,
            startIndex: startIndex,
@@ -297,6 +300,7 @@ class QuizRoute extends PageRouteInfo<QuizRouteArgs> {
       final args = data.argsAs<QuizRouteArgs>();
       return QuizPage(
         key: args.key,
+        initialQuestionId: args.initialQuestionId,
         chapterTitle: args.chapterTitle,
         questions: args.questions,
         startIndex: args.startIndex,
@@ -310,6 +314,7 @@ class QuizRoute extends PageRouteInfo<QuizRouteArgs> {
 class QuizRouteArgs {
   const QuizRouteArgs({
     this.key,
+    this.initialQuestionId,
     required this.chapterTitle,
     required this.questions,
     required this.startIndex,
@@ -318,6 +323,8 @@ class QuizRouteArgs {
   });
 
   final Key? key;
+
+  final String? initialQuestionId;
 
   final String chapterTitle;
 
@@ -331,7 +338,7 @@ class QuizRouteArgs {
 
   @override
   String toString() {
-    return 'QuizRouteArgs{key: $key, chapterTitle: $chapterTitle, questions: $questions, startIndex: $startIndex, categoryKey: $categoryKey, model: $model}';
+    return 'QuizRouteArgs{key: $key, initialQuestionId: $initialQuestionId, chapterTitle: $chapterTitle, questions: $questions, startIndex: $startIndex, categoryKey: $categoryKey, model: $model}';
   }
 
   @override
@@ -339,8 +346,9 @@ class QuizRouteArgs {
     if (identical(this, other)) return true;
     if (other is! QuizRouteArgs) return false;
     return key == other.key &&
+        initialQuestionId == other.initialQuestionId &&
         chapterTitle == other.chapterTitle &&
-        const ListEquality().equals(questions, other.questions) &&
+        const ListEquality<Question>().equals(questions, other.questions) &&
         startIndex == other.startIndex &&
         categoryKey == other.categoryKey &&
         model == other.model;
@@ -349,8 +357,9 @@ class QuizRouteArgs {
   @override
   int get hashCode =>
       key.hashCode ^
+      initialQuestionId.hashCode ^
       chapterTitle.hashCode ^
-      const ListEquality().hash(questions) ^
+      const ListEquality<Question>().hash(questions) ^
       startIndex.hashCode ^
       categoryKey.hashCode ^
       model.hashCode;
@@ -384,6 +393,22 @@ class SignUpRoute extends PageRouteInfo<void> {
     name,
     builder: (data) {
       return const SignUpPage();
+    },
+  );
+}
+
+/// generated route for
+/// [TestCatalogPage]
+class TestCatalogRoute extends PageRouteInfo<void> {
+  const TestCatalogRoute({List<PageRouteInfo>? children})
+    : super(TestCatalogRoute.name, initialChildren: children);
+
+  static const String name = 'TestCatalogRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const TestCatalogPage();
     },
   );
 }

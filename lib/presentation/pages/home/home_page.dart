@@ -1,87 +1,187 @@
 import 'package:auto_route/auto_route.dart';
-import 'package:cdl_pro/core/config/app_wrapper/lifecycle_aware_widget.dart';
-import 'package:cdl_pro/core/core.dart';
-import 'package:cdl_pro/core/utils/utils.dart';
+import 'package:cdl_pro/core/constants/app_logos.dart';
+import 'package:cdl_pro/core/themes/study_theme.dart';
+import 'package:cdl_pro/core/utils/study_card.dart';
+import 'package:cdl_pro/core/utils/enums.dart';
+import 'package:cdl_pro/core/utils/study_action.dart';
+import 'package:cdl_pro/domain/models/tests_data_model.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:cdl_pro/presentation/blocs/settings_bloc/settings.dart';
 import 'package:cdl_pro/router/routes.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'home_card_shine.dart';
+import 'launch_intro.dart';
+import 'practice_card.dart';
+import 'main_tab.dart';
+
+void openStudySection(BuildContext context, AppDataType type) {
+  if (type == AppDataType.cdlTests) {
+    context.tabsRouter.setActiveIndex(MainTab.tests.index);
+    return;
+  }
+  context.read<SettingsBloc>().add(ChangeType(type));
+  context.router.push(const MainCategoryRoute());
+}
 
 @RoutePage()
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
+  @override
+  Widget build(BuildContext context) => HomeContent(
+    onProfile: () => context.tabsRouter.setActiveIndex(MainTab.profile.index),
+    onOpen: (type) => openStudySection(context, type),
+  );
+}
+
+class HomeContent extends HookWidget {
+  const HomeContent({super.key, required this.onProfile, required this.onOpen});
+  static bool _introPlayed = false;
+  final VoidCallback onProfile;
+  final ValueChanged<AppDataType> onOpen;
 
   @override
   Widget build(BuildContext context) {
-    return LifecycleAwareWidget(
-      child: BlocBuilder<SettingsBloc, SettingsState>(
-        builder: (context, state) {
-          // Функция для получения правильного типа данных в зависимости от языка
-          AppDataType getLocalizedDataType(AppDataType baseType) {
-            if (baseType == AppDataType.cdlTests) {
-              switch (state.selectedLang) {
-                case AppLanguage.russian:
-                  return AppDataType.cdlTestsRu;
-                case AppLanguage.ukrainian:
-                  return AppDataType.cdlTestsUk;
-                case AppLanguage.spanish:
-                  return AppDataType.cdlTestsEs;
-                case AppLanguage.english:
-                  return AppDataType.cdlTests;
-              }
-            }
-            return baseType; // For other types return as-is
-          }
-
-          final collectionTypes = [
-            {
-              'label': LocaleKeys.cdlTests.tr(),
-              'type': getLocalizedDataType(AppDataType.cdlTests),
-              'assetImage': AppLogos.cdlTest1,
-            },
-            {
-              'label': LocaleKeys.preTripInspection.tr(),
-              'type': AppDataType.tripInseption,
-              'assetImage': AppLogos.preTripInspection1,
-            },
-            {
-              'label': LocaleKeys.roadSigns.tr(),
-              'type': AppDataType.roadSign,
-              'assetImage': AppLogos.roadSigns1,
-            },
-          ];
-
-          return AnimationLimiter(
-            child: ListView.separated(
-              padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 25.h),
-              separatorBuilder: (context, index) => SizedBox(height: 12.h),
-              itemCount: collectionTypes.length,
-              itemBuilder: (context, index) {
-                final item = collectionTypes[index];
-                final type = item['type'] as AppDataType;
-                return AnimationConfiguration.staggeredList(
-                  position: index,
-                  duration: const Duration(milliseconds: 600),
-                  child: FlipAnimation(
-                    child: ElevatedContainer(
-                      imagePath: item["assetImage"] as String,
-                      onPressed: () {
-                        context.read<SettingsBloc>().add(ChangeType(type));
-                        navigateToPage(context, route: MainCategoryRoute());
-                      },
-                      label: item['label'] as String,
-                    ),
+    final colors = StudyTheme.of(context);
+    final shine = useAnimationController(
+      duration: const Duration(milliseconds: 1650),
+    );
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final visible = LaunchIntro.completeOf(context);
+    useEffect(() {
+      if (reduceMotion) shine.reset();
+      if (visible && !_introPlayed) {
+        _introPlayed = true;
+        if (!reduceMotion) shine.forward();
+      }
+      return null;
+    }, [reduceMotion, visible]);
+    void tests() => onOpen(AppDataType.cdlTests);
+    return SafeArea(
+      bottom: false,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+            children: [
+              _HomeHeader(onProfile: onProfile),
+              const SizedBox(height: 16),
+              PracticeCard(onStart: tests),
+              const SizedBox(height: 20),
+              Semantics(
+                header: true,
+                child: Text(
+                  context.tr(LocaleKeys.homeSections),
+                  style: TextStyle(
+                    inherit: false,
+                    color: colors.text,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 22,
                   ),
-                );
-              },
-            ),
-          );
-        },
+                ),
+              ),
+              const SizedBox(height: 12),
+              HomeCardShine(
+                animation: shine,
+                index: 0,
+                child: StudyCard(
+                  icon: AppLogos.cdlTests,
+                  title: context.tr(LocaleKeys.cdlTests),
+                  subtitle: context.tr(
+                    LocaleKeys.homeCategories,
+                    args: ['${Chapters.categoryCount}'],
+                  ),
+                  onTap: tests,
+                ),
+              ),
+              const SizedBox(height: 12),
+              HomeCardShine(
+                animation: shine,
+                index: 1,
+                child: StudyCard(
+                  icon: AppLogos.preTripInspection,
+                  title: context.tr(LocaleKeys.preTripInspection),
+                  subtitle: context.tr(LocaleKeys.homeInspection),
+                  onTap: () => onOpen(AppDataType.tripInseption),
+                ),
+              ),
+              const SizedBox(height: 12),
+              HomeCardShine(
+                animation: shine,
+                index: 2,
+                child: StudyCard(
+                  icon: AppLogos.roadSigns,
+                  title: context.tr(LocaleKeys.roadSigns),
+                  subtitle: context.tr(LocaleKeys.homeSigns),
+                  onTap: () => onOpen(AppDataType.roadSign),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
+    );
+  }
+}
+
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({required this.onProfile});
+  final VoidCallback onProfile;
+  @override
+  Widget build(BuildContext context) {
+    final colors = StudyTheme.of(context);
+    return Row(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: SvgPicture.asset(
+            AppLogos.homeMark,
+            width: 42,
+            height: 42,
+            excludeFromSemantics: true,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text.rich(
+                TextSpan(
+                  text: 'CDL ',
+                  children: [
+                    TextSpan(
+                      text: 'PRO',
+                      style: TextStyle(color: colors.accent),
+                    ),
+                  ],
+                ),
+                semanticsLabel: 'CDL Pro',
+                style: TextStyle(
+                  inherit: false,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w900,
+                  color: colors.text,
+                ),
+              ),
+            ),
+          ),
+        ),
+        StudyAction(
+          label: context.tr(LocaleKeys.profile),
+          onTap: onProfile,
+          decoration: colors.panel(radius: 15),
+          child: Center(
+            child: StudyIcon(AppLogos.profile, colors.accent, size: 28),
+          ),
+        ),
+      ],
     );
   }
 }

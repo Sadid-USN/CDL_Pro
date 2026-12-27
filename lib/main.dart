@@ -1,5 +1,9 @@
+import 'core/config/app_wrapper/catalog_scope.dart';
+import 'presentation/pages/home/launch_intro.dart';
 import 'dart:async';
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:cdl_pro/core/core.dart';
+import 'package:cdl_pro/core/utils/diagnostics.dart';
 import 'package:cdl_pro/core/utils/utils.dart';
 import 'package:cdl_pro/presentation/blocs/onboarding/onboarding.dart';
 import 'package:cdl_pro/presentation/blocs/profile_bloc/profile.dart';
@@ -13,33 +17,41 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get_it/get_it.dart';
-import 'package:talker_flutter/talker_flutter.dart';
+import 'package:rive/rive.dart' as rive;
 import 'core/config/app_wrapper/localization_wrapper.dart';
 import 'presentation/blocs/cdl_tests_bloc/cdl_tests.dart';
 import 'presentation/blocs/settings_bloc/settings.dart';
 import 'presentation/pages/home/onbording_page.dart';
 
-void main() async {
+void main() {
+  initDiagnostics();
   runZonedGuarded(
     () async {
-      WidgetsFlutterBinding.ensureInitialized();
       WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
       FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
 
       await initDependencies();
+      try {
+        if (await rive.RiveNative.init() case rive.RiveNativeInitFailed(
+          :final error,
+        )) {
+          reportFailure('Initialize Rive', error);
+        }
+      } catch (error) {
+        reportFailure('Initialize Rive', error);
+      }
 
-      SystemChrome.setPreferredOrientations([
+      await SystemChrome.setPreferredOrientations([
         DeviceOrientation.portraitUp,
         DeviceOrientation.portraitDown,
         DeviceOrientation.landscapeLeft,
         DeviceOrientation.landscapeRight,
-      ]).then((_) {
-        runApp(LocalizationWrapper(child: MyApp()));
-        FlutterNativeSplash.remove();
-      });
+      ]);
+      runApp(LaunchIntro(child: LocalizationWrapper(child: MyApp())));
+      FlutterNativeSplash.remove();
     },
     (error, stack) {
-      return GetIt.I<Talker>().handle(error, stack);
+      reportFailure('Unhandled Dart error', error);
     },
   );
 }
@@ -62,73 +74,50 @@ class MyApp extends StatelessWidget {
           create: (_) => GetIt.I<OnboardingCubit>()..checkOnboarding(),
         ),
       ],
-      child: ScreenUtilInit(
-        minTextAdapt: true,
-        splitScreenMode: true,
-        builder: (context, child) {
-          return BlocBuilder<OnboardingCubit, OnboardingState>(
-            builder: (context, onboardingState) {
-              if (onboardingState is OnboardingLoading) {
-                return const MaterialApp(
-                  debugShowCheckedModeBanner: false,
-                  home: Scaffold(
-                    body: Center(child:SizedBox.shrink()),
-                  ),
-                );
-              }
-
-              if (onboardingState is OnboardingRequired) {
-                return LocalizationWrapper(
-                  child: MaterialApp(
-                    home: const OnBoardingPage(),
-                    localizationsDelegates: context.localizationDelegates,
-                    supportedLocales: context.supportedLocales,
-                    locale: context.locale,
-                    debugShowCheckedModeBanner: false,
-                  ),
-                );
-              }
-
-              // OnboardingCompleted
-              return BlocListener<ProfileBloc, ProfileState>(
-                listenWhen: (prev, curr) => prev.user?.uid != curr.user?.uid,
-                listener: (context, state) {
-                  GetIt.I<UserHolder>().setUid(state.user?.uid);
-                  debugPrint(
-                    'UserHolder: UID updated -> ${state.user?.uid}',
-                  );
-                },
-                child: ScreenUtilInit(
-                  minTextAdapt: true,
-                  splitScreenMode: true,
-                  child: BlocBuilder<SettingsBloc, SettingsState>(
-                    builder: (context, settingsState) {
-                      FlutterNativeSplash.remove();
-
-                      return MaterialApp.router(
-                        theme: lightThemeData(),
-                        darkTheme: darkThemeData(),
-                        themeMode:
-                            settingsState.isDarkMode
-                                ? ThemeMode.dark
-                                : ThemeMode.light,
-                        localizationsDelegates: context.localizationDelegates,
-                        supportedLocales: context.supportedLocales,
-                        locale: context.locale,
-                        debugShowCheckedModeBanner: false,
-                        title: 'CDL_pro',
-                        routerConfig: _autorouter.config(
-                          navigatorObservers:
-                              () => [TalkerRouteObserver(GetIt.I<Talker>())],
-                        ),
-                      );
-                    },
-                  ),
-                ),
+      child: CatalogScope(
+        child: ScreenUtilInit(
+          minTextAdapt: true,
+          splitScreenMode: true,
+          builder: (context, _) {
+            final dark = context.select(
+              (SettingsBloc bloc) => bloc.state.isDarkMode,
+            );
+            final mode = dark ? ThemeMode.dark : ThemeMode.light;
+            final state = context.watch<OnboardingCubit>().state;
+            if (state is! OnboardingCompleted) {
+              return MaterialApp(
+                debugShowCheckedModeBanner: false,
+                theme: lightThemeData(),
+                darkTheme: darkThemeData(),
+                themeMode: mode,
+                localizationsDelegates: context.localizationDelegates,
+                supportedLocales: context.supportedLocales,
+                locale: context.locale,
+                home:
+                    state is OnboardingRequired
+                        ? const OnBoardingPage()
+                        : const Scaffold(body: Center(child: CdlProLoader())),
               );
-            },
-          );
-        },
+            }
+            return BlocListener<ProfileBloc, ProfileState>(
+              listenWhen: (prev, curr) => prev.user?.uid != curr.user?.uid,
+              listener:
+                  (context, state) =>
+                      GetIt.I<UserHolder>().setUid(state.user?.uid),
+              child: MaterialApp.router(
+                theme: lightThemeData(),
+                darkTheme: darkThemeData(),
+                themeMode: mode,
+                localizationsDelegates: context.localizationDelegates,
+                supportedLocales: context.supportedLocales,
+                locale: context.locale,
+                debugShowCheckedModeBanner: false,
+                title: 'CDL Pro',
+                routerConfig: _autorouter.config(),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

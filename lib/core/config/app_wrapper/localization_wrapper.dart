@@ -1,17 +1,12 @@
+import 'package:cdl_pro/core/extensions/app_language_ext.dart';
+import 'package:cdl_pro/core/utils/enums.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 class LocalizationWrapper extends StatelessWidget {
-  static final List<Locale> locales = [
-    const Locale('en'),
-    const Locale('ru'),
-    const Locale('uk'),
-    const Locale('fr'),
-  
-    // const Locale('ar'), // Арабский (Arabic)
-    // const Locale('tr'), // Турецкий (Turkish)
-    // const Locale('pt'), // Португальский (Portuguese)
-  ];
+  static final locales = AppLanguage.values
+      .map((language) => language.locale)
+      .toList(growable: false);
   final Widget child;
 
   const LocalizationWrapper({required this.child, super.key});

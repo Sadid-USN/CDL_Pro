@@ -28,8 +28,9 @@ class AppRouter extends RootStackRouter {
       path: "/main",
       children: [
         AutoRoute(page: HomeRoute.page, initial: true),
-        AutoRoute(page: ProfileRoute.page),
+        AutoRoute(page: TestCatalogRoute.page, path: 'tests'),
         AutoRoute(page: SettingsRoute.page),
+        AutoRoute(page: ProfileRoute.page),
       ],
     ),
     AutoRoute(page: MainCategoryRoute.page),

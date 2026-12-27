@@ -1,19 +1,23 @@
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:cdl_pro/core/core.dart';
 import 'package:cdl_pro/core/utils/utils.dart';
 import 'package:cdl_pro/domain/models/models.dart';
+import 'package:cdl_pro/domain/models/quiz_score.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:cdl_pro/presentation/blocs/cdl_tests_bloc/cdl_tests.dart';
+import 'package:cdl_pro/presentation/blocs/settings_bloc/settings_bloc.dart';
 import 'package:cdl_pro/presentation/pages/home/quiz/widgets/widgets.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:lottie/lottie.dart';
 
 @RoutePage()
-class QuizPage extends StatelessWidget {
+class QuizPage extends HookWidget {
+  final String? initialQuestionId;
   final String chapterTitle;
   final List<Question> questions;
   final int startIndex;
@@ -22,6 +26,7 @@ class QuizPage extends StatelessWidget {
 
   const QuizPage({
     super.key,
+    this.initialQuestionId,
     required this.chapterTitle,
     required this.questions,
     required this.startIndex,
@@ -33,9 +38,18 @@ class QuizPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final bloc = context.read<CDLTestsBloc>();
 
-    bloc.add(
-      LoadQuizEvent(questions, initialLanguage: 'en', subcategory: categoryKey),
-    );
+    useEffect(() {
+      bloc.add(
+        LoadQuizEvent(
+          questions,
+          initialQuestionId: initialQuestionId,
+          initialLanguage: context.read<SettingsBloc>().currentLangCode,
+          subcategory: categoryKey,
+        ),
+      );
+
+      return null;
+    }, [bloc, categoryKey, questions, initialQuestionId]);
 
     return _QuizPageContent(
       model: model,
@@ -64,12 +78,7 @@ class _QuizPageContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<CDLTestsBloc, AbstractCDLTestsState>(
-      listener: (context, state) {
-        if (state is QuizLoadedState) {
-          context.read<CDLTestsBloc>().add(SaveQuizProgressEvent());
-        }
-      },
+    return BlocBuilder<CDLTestsBloc, AbstractCDLTestsState>(
       builder: (context, state) {
         return OrientationBuilder(
           builder: (context, orientation) {
@@ -132,7 +141,7 @@ class _QuizPageContent extends StatelessWidget {
         categoryKey: categoryKey,
       );
     }
-    return const Center(child: CircularProgressIndicator());
+    return const Center(child: CdlProLoader());
   }
 
   // void _goToProfilePage(BuildContext context) {
@@ -166,13 +175,7 @@ class SingleQuestionView extends StatelessWidget {
   Widget build(BuildContext context) {
     if (state.allQuestions.isEmpty ||
         state.currentPage >= state.allQuestions.length) {
-      return Center(
-        child: Lottie.asset(
-          "assets/lottie/moving_truck.json",
-          height: 150.h,
-          repeat: false,
-        ),
-      );
+      return const Center(child: CdlProLoader());
     }
     final currentQuestion = state.allQuestions[state.currentPage];
     final questionNumber = state.currentPage + 1;
@@ -198,7 +201,7 @@ class SingleQuestionView extends StatelessWidget {
         ),
         NextBackButtons(
           isFirstQuestion: state.currentPage == 0,
-          isLastQuestion: state.currentPage == state.allQuestions.length - 1,
+          isLastQuestion: state.canFinish,
           isAnswered: isAnswered,
           chapterTitle: chapterTitle,
           categoryKey: categoryKey,
@@ -233,11 +236,9 @@ class QuestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final correctCount =
-        allQuestions
-            .where((q) => userAnswers[q.question] == q.correctOption)
-            .length;
-    final incorrectCount = userAnswers.length - correctCount;
+    final score = QuizScore(allQuestions, userAnswers);
+    final correctCount = score.correct;
+    final incorrectCount = score.mistakes.length;
 
     return BlocBuilder<CDLTestsBloc, AbstractCDLTestsState>(
       builder: (context, state) {
@@ -251,7 +252,7 @@ class QuestionCard extends StatelessWidget {
                 children: [],
               ),
               const SizedBox(height: 8),
-        
+
               ProgressBar(
                 questionNumber: questionNumber,
                 allQuestions: allQuestions.length,
@@ -259,7 +260,7 @@ class QuestionCard extends StatelessWidget {
                 correctCount: correctCount,
               ),
               AuthReminderBanner(),
-        
+
               SizedBox(height: 8.h),
               Text(
                 question.question,
@@ -297,9 +298,7 @@ class QuestionCard extends StatelessWidget {
                           LocaleKeys.explanation.tr(),
                           style: AppTextStyles.merriweatherBold14.copyWith(
                             color:
-                                Theme.of(
-                                  context,
-                                ).textTheme.titleMedium?.color,
+                                Theme.of(context).textTheme.titleMedium?.color,
                           ),
                         ),
                       ],
@@ -313,7 +312,6 @@ class QuestionCard extends StatelessWidget {
                           Text(
                             question.description,
                             style: AppTextStyles.inter14,
-                   
                           ),
                           SizedBox(height: 12.h),
                           if (question.images?.isNotEmpty ?? false)

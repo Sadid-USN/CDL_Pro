@@ -1,3 +1,4 @@
+import 'package:cdl_pro/core/themes/study_theme.dart';
 import 'package:cdl_pro/core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 // **Светлая тема**
 ThemeData lightThemeData() {
   return ThemeData.light(useMaterial3: true).copyWith(
+    extensions: const [StudyTheme.light],
     // Рекомендуется для современных приложений
     cardColor: AppColors.lightPrimary,
     scaffoldBackgroundColor: AppColors.lightBackground,
@@ -74,6 +76,7 @@ ThemeData lightThemeData() {
 
 ThemeData darkThemeData() {
   return ThemeData.dark(useMaterial3: true).copyWith(
+    extensions: const [StudyTheme.dark],
     cardColor: AppColors.darkPrimary,
     scaffoldBackgroundColor: AppColors.darkBackground,
     primaryColor: AppColors.darkPrimary,

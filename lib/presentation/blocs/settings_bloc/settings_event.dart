@@ -1,4 +1,4 @@
-import 'package:cdl_pro/core/utils/utils.dart';
+import 'package:cdl_pro/core/utils/enums.dart';
 import 'package:equatable/equatable.dart';
 
 abstract class AbstractSettingsEvent extends Equatable {
@@ -18,32 +18,26 @@ class SetCollection extends AbstractSettingsEvent {
 }
 
 class LoadSavedLanguage extends AbstractSettingsEvent {}
+
 class IncrementTapCount extends AbstractSettingsEvent {}
 
 class ChangeLanguage extends AbstractSettingsEvent {
   final AppLanguage newLanguage;
 
-  const ChangeLanguage(
-    this.newLanguage,
-  );
+  const ChangeLanguage(this.newLanguage);
 
   @override
   List<Object?> get props => [newLanguage];
 }
 
-
 class ChangeType extends AbstractSettingsEvent {
   final AppDataType newType;
 
-  const ChangeType(
-    this.newType,
-  );
+  const ChangeType(this.newType);
 
   @override
   List<Object?> get props => [newType];
 }
-
-
 
 class UploadData extends AbstractSettingsEvent {}
 
@@ -53,8 +47,6 @@ class LoadData extends AbstractSettingsEvent {
   @override
   List<Object?> get props => [];
 }
-
-class InitializeSettings extends AbstractSettingsEvent {}
 
 class ChangeTheme extends AbstractSettingsEvent {
   final bool isDarkMode;
