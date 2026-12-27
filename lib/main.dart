@@ -4,7 +4,6 @@ import 'dart:async';
 import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:cdl_pro/core/core.dart';
 import 'package:cdl_pro/core/utils/diagnostics.dart';
-import 'package:cdl_pro/core/utils/utils.dart';
 import 'package:cdl_pro/presentation/blocs/onboarding/onboarding.dart';
 import 'package:cdl_pro/presentation/blocs/profile_bloc/profile.dart';
 import 'package:cdl_pro/presentation/blocs/purchase/purchase.dart';
@@ -47,7 +46,14 @@ void main() {
         DeviceOrientation.landscapeLeft,
         DeviceOrientation.landscapeRight,
       ]);
-      runApp(LaunchIntro(child: LocalizationWrapper(child: MyApp())));
+      runApp(
+        LaunchIntro(
+          child: LocalizationWrapper(
+            initialLocale: Locale(GetIt.I<SettingsBloc>().currentLangCode),
+            child: MyApp(),
+          ),
+        ),
+      );
       FlutterNativeSplash.remove();
     },
     (error, stack) {
@@ -69,7 +75,10 @@ class MyApp extends StatelessWidget {
         BlocProvider<CDLTestsBloc>(create: (_) => GetIt.I<CDLTestsBloc>()),
         BlocProvider<RoadSignBloc>(create: (_) => GetIt.I<RoadSignBloc>()),
         BlocProvider<ProfileBloc>(create: (_) => GetIt.I<ProfileBloc>()),
-        BlocProvider<PurchaseBloc>(create: (_) => GetIt.I<PurchaseBloc>()),
+        BlocProvider<PurchaseBloc>(
+          lazy: false,
+          create: (_) => GetIt.I<PurchaseBloc>(),
+        ),
         BlocProvider<OnboardingCubit>(
           create: (_) => GetIt.I<OnboardingCubit>()..checkOnboarding(),
         ),
@@ -99,22 +108,16 @@ class MyApp extends StatelessWidget {
                         : const Scaffold(body: Center(child: CdlProLoader())),
               );
             }
-            return BlocListener<ProfileBloc, ProfileState>(
-              listenWhen: (prev, curr) => prev.user?.uid != curr.user?.uid,
-              listener:
-                  (context, state) =>
-                      GetIt.I<UserHolder>().setUid(state.user?.uid),
-              child: MaterialApp.router(
-                theme: lightThemeData(),
-                darkTheme: darkThemeData(),
-                themeMode: mode,
-                localizationsDelegates: context.localizationDelegates,
-                supportedLocales: context.supportedLocales,
-                locale: context.locale,
-                debugShowCheckedModeBanner: false,
-                title: 'CDL Pro',
-                routerConfig: _autorouter.config(),
-              ),
+            return MaterialApp.router(
+              theme: lightThemeData(),
+              darkTheme: darkThemeData(),
+              themeMode: mode,
+              localizationsDelegates: context.localizationDelegates,
+              supportedLocales: context.supportedLocales,
+              locale: context.locale,
+              debugShowCheckedModeBanner: false,
+              title: 'CDL Pro',
+              routerConfig: _autorouter.config(),
             );
           },
         ),

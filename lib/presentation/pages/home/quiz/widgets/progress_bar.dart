@@ -1,124 +1,104 @@
-import 'package:cdl_pro/core/core.dart';
+import 'package:cdl_pro/core/constants/app_logos.dart';
+import 'package:cdl_pro/core/themes/study_theme.dart';
+import 'package:cdl_pro/core/utils/date_formatters.dart';
+import 'package:cdl_pro/core/utils/study_action.dart';
+import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:cdl_pro/presentation/blocs/cdl_tests_bloc/cdl_tests.dart';
-import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'study_timeline.dart';
 
 class ProgressBar extends StatelessWidget {
-  final int questionNumber;
-  final int allQuestions;
-  final int incorrectCount;
-  final int correctCount;
-
-  const ProgressBar({
-    super.key,
-    required this.questionNumber,
-    required this.allQuestions,
-    required this.incorrectCount,
-    required this.correctCount,
-  });
+  const ProgressBar({super.key, required this.state});
+  final QuizLoadedState state;
 
   @override
   Widget build(BuildContext context) {
-    final progress =
-        allQuestions > 0 ? (correctCount + incorrectCount) / allQuestions : 0;
+    final colors = StudyTheme.of(context);
+    final score = state.score;
     return Container(
-      width: MediaQuery.sizeOf(context).width,
-      padding: EdgeInsets.only(left: 8.w, bottom: 2.h, top: 2.h),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(8.r)),
-      child: StreamBuilder(
-        stream: context.read<CDLTestsBloc>().timerStream,
-        initialData: context.read<CDLTestsBloc>().elapsed,
-        builder: (context, snapshot) {
-          final elapsedTime = snapshot.data ?? Duration.zero;
-          return Column(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: colors.panel(gradient: colors.hero, radius: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  //${LocaleKeys.outOf.tr()}
-                  //Text('Q ', style: AppTextStyles.manropeBold14),
-                  Text(
-                    'Q $questionNumber/$allQuestions',
-                    style: AppTextStyles.manropeBold14,
-                  ),
-
-                  Text(
-                    DateFormatters.formatDuration(elapsedTime),
-                    style: AppTextStyles.robotoMonoBold14,
-                  ),
-
-                  Row(
-                    children: [
-                      Container(
-                        width: 30,
-                        height: 30,
-                        alignment: Alignment.bottomCenter,
-                        decoration: BoxDecoration(
-                          color: AppColors.simpleGreen.withValues(
-                            alpha: 0.5,
-                          ), // фон
-                          borderRadius: BorderRadius.circular(
-                            90,
-                          ), // делает форму "пилюли"
-                        ),
-                        child: Text(
-                          '$correctCount',
-                          style: AppTextStyles.robotoMonoBold14.copyWith(
-                            color: AppColors.lightBackground,
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 3.w),
-                      Container(
-                        width: 30,
-                        height: 30,
-                        alignment: Alignment.bottomCenter,
-                        decoration: BoxDecoration(
-                          color:
-                              AppColors.errorColor
-                                ..withValues(alpha: 0.2), // фон
-                          borderRadius: BorderRadius.circular(
-                            90,
-                          ), // делает форму "пилюли"
-                        ),
-                        child: Text(
-                          '$incorrectCount',
-                          style: AppTextStyles.robotoMonoBold14.copyWith(
-                            color: AppColors.lightBackground,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              SizedBox(height: 5.h),
-
-              TweenAnimationBuilder(
-                tween: Tween<double>(
-                  begin: progress.toDouble(),
-                  end: progress.toDouble(),
+              Text(
+                context.tr(
+                  LocaleKeys.quizPosition,
+                  args: ['${state.currentPage + 1}', '${score.total}'],
                 ),
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOut,
-                builder: (context, value, _) {
-                  return LinearProgressIndicator(
-                    value: value,
-                    backgroundColor: AppColors.subtleBlack,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      AppColors.simpleGreen,
-                    ),
-                    minHeight: 4.h,
-                    borderRadius: BorderRadius.circular(4.r),
-                  );
-                },
+                style: TextStyle(
+                  inherit: false,
+                  color: colors.text,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-
-              SizedBox(height: 5.h),
+              const _ElapsedTime(),
             ],
-          );
-        },
+          ),
+          const SizedBox(height: 10),
+          StudyTimeline(
+            fraction: score.total == 0 ? 0 : score.answered / score.total,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            [
+              context.tr(LocaleKeys.quizAnswered, args: ['${score.answered}']),
+              context.tr(
+                LocaleKeys.questionsLeft,
+                args: ['${score.total - score.answered}'],
+              ),
+            ].join(' · '),
+            style: TextStyle(inherit: false, color: colors.muted, fontSize: 14),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ElapsedTime extends StatelessWidget {
+  const _ElapsedTime();
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<CDLTestsBloc>();
+    final colors = StudyTheme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: colors.panel(highlighted: true, radius: 11),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          StudyIcon(AppLogos.timer, colors.accent, size: 19),
+          const SizedBox(width: 6),
+          Flexible(
+            child: StreamBuilder<Duration>(
+              stream: bloc.timerStream,
+              initialData: bloc.elapsed,
+              builder:
+                  (_, snapshot) => Text(
+                    DateFormatters.formatDuration(
+                      snapshot.data ?? Duration.zero,
+                    ),
+                    style: TextStyle(
+                      inherit: false,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: colors.text,
+                    ),
+                  ),
+            ),
+          ),
+        ],
       ),
     );
   }

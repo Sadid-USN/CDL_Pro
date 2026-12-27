@@ -1,11 +1,10 @@
-import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
+import 'package:cdl_pro/presentation/blocs/inspection_cubit.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:cdl_pro/core/extensions/app_data_typex.dart';
 import 'package:cdl_pro/core/utils/utils.dart';
 import 'package:cdl_pro/presentation/blocs/settings_bloc/settings.dart';
 import 'package:cdl_pro/presentation/pages/home/quiz/views/views.dart';
 import 'package:cdl_pro/router/routes.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cdl_pro/presentation/blocs/test_catalog_cubit.dart';
@@ -44,37 +43,46 @@ class MainCategoryPage extends StatelessWidget {
         ),
       );
     }
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () {
-            context.router.pop();
+    if (settings.selectedType == AppDataType.tripInseption) {
+      return BlocProvider(
+        create:
+            (context) =>
+                InspectionCubit(context.read<SettingsBloc>().watchInspection)
+                  ..open(),
+        child: BlocBuilder<InspectionCubit, InspectionState>(
+          builder: (context, state) {
+            void back() {
+              if (state.selected == null) {
+                context.router.maybePop();
+              } else {
+                context.read<InspectionCubit>().back();
+              }
+            }
+
+            return PopScope<void>(
+              canPop: state.selected == null,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) back();
+              },
+              child: Scaffold(
+                backgroundColor: StudyTheme.of(context).background,
+                body: SafeArea(
+                  top: false,
+                  child: PreTripInspectionView(state: state, onBack: back),
+                ),
+              ),
+            );
           },
-          icon: Icon(Icons.arrow_back_ios),
         ),
-        centerTitle: true,
-        title: Text(
-          settings.selectedType.collectionName,
-          style: Theme.of(context).textTheme.bodyLarge,
+      );
+    }
+    return Scaffold(
+      backgroundColor: StudyTheme.of(context).background,
+      body: SafeArea(
+        child: RoadSignView(
+          source: settings.collectionStream,
+          onBack: () => context.router.maybePop(),
         ),
-      ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: settings.collectionStream,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CdlProLoader());
-          } else if (snapshot.hasError) {
-            return Center(child: Text("Error: ${snapshot.error}"));
-          } else if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(child: Text("No data found"));
-          }
-
-          final docs = snapshot.data!.docs;
-
-          return settings.selectedType == AppDataType.roadSign
-              ? RoadSignView(docs: docs)
-              : PreTripInspectionView(docs: docs);
-        },
       ),
     );
   }

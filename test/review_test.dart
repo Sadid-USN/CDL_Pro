@@ -25,6 +25,18 @@ class _User extends Fake implements User {
 
 class _Auth extends Fake implements FirebaseAuth {
   final changes = StreamController<User?>.broadcast();
+  final resets = <String>[];
+  @override
+  Future<void> sendPasswordResetEmail({
+    required String email,
+    ActionCodeSettings? actionCodeSettings,
+  }) async {
+    resets.add(email);
+    if (email.startsWith('missing')) {
+      throw FirebaseAuthException(code: 'user-not-found');
+    }
+  }
+
   @override
   User? get currentUser => null;
   @override
@@ -64,7 +76,7 @@ void main() {
     );
   }
 
-  test('guest save never touches storage and empty result is zero', () async {
+  test('guest answers survive a fresh bloc and empty result is zero', () async {
     final bloc = CDLTestsBloc(
       QuizProgressRepositoryImpl(prefs, _Store()),
       UserHolder(),
@@ -83,7 +95,15 @@ void main() {
     expect(bloc.calculateResults()['percentage'], 100);
     bloc.add(const SaveQuizProgressEvent());
     await bloc.close();
-    expect(prefs.getKeys(), isEmpty);
+    final restored = CDLTestsBloc(
+      QuizProgressRepositoryImpl(prefs, _Store()),
+      UserHolder(),
+    );
+    addTearDown(restored.close);
+    final ready = restored.stream.firstWhere((s) => s is QuizLoadedState);
+    restored.add(LoadQuizEvent([question], subcategory: 'hazMat'));
+    await ready;
+    expect(restored.calculateResults()['percentage'], 100);
   });
 
   test('production diagnostics disable console and history', () {
@@ -119,6 +139,20 @@ void main() {
           expect(bloc.getSavedPassword(), 'fixture');
           expect(prefs.containsKey('saved_password'), isFalse);
           await bloc.close();
+        }
+      },
+    );
+    test(
+      'reset uses Firebase and gives the same response for unknown addresses',
+      () async {
+        for (final email in [
+          'driver@example.invalid',
+          'missing@example.invalid',
+        ]) {
+          final sent = bloc.stream.firstWhere((s) => s.resetSent);
+          bloc.add(RequestPasswordReset(email));
+          expect((await sent).errorMessage, isNull);
+          expect(auth.resets.last, email);
         }
       },
     );

@@ -1,0 +1,50 @@
+{
+  "chocks": {
+    "en": {
+      "asset": "pretripaudios/airbrake/step1.mp3",
+      "text": "I secure the tractor and trailer on level ground, set the parking brakes, shift to neutral and chock the wheels. I buckle up and start the engine. I check both air gauges and report the actual pressure when the governor cuts out. Typically 120 to 140 PSI. I follow the manufacturer’s specifications."
+    }
+  },
+  "leak": {
+    "en": {
+      "asset": "pretripaudios/airbrake/step2.mp3",
+      "text": "I shut off the engine, turn the key back on and release both parking brakes with the wheels chocked. I press the brake pedal fully. Once the gauges stabilize, I hold for one minute and report the loss. For this combination with air brakes on both units, the limit is 4 PSI in one minute."
+    }
+  },
+  "warning": {
+    "en": {
+      "asset": "pretripaudios/airbrake/step3.mp3",
+      "text": "With the engine off and the ignition on, I repeatedly press and release the brake pedal. I watch both gauges and report the pressure when the low air warning comes on. I check that the warning activates before the pressure drops below the required threshold."
+    }
+  },
+  "valves": {
+    "en": {
+      "asset": "pretripaudios/airbrake/step4.mp3",
+      "text": "I keep pressing and releasing the brake pedal. I report the pressure at which each valve pops out and check the sequence against the manufacturer’s specifications. If the controls are not designed to pop out, I listen for air to discharge. On a dual air system, I explain how the backup circuit works."
+    }
+  },
+  "rebuild": {
+    "en": {
+      "asset": "pretripaudios/airbrake/step5.mp3",
+      "text": "With the parking brakes set and transmission in neutral, I restart the engine. I verify the warning clears and both systems reach governor cutout. If any check fails, I do not drive. With the vehicle secured, I remove the chocks, return to the cab and buckle up."
+    }
+  },
+  "tractor": {
+    "en": {
+      "asset": "pretripaudios/airbrake/step6.mp3",
+      "text": "I check that the area is clear. With the foot brake applied, I keep the tractor parking brake set and release the trailer brakes. I select a low forward gear, release the pedal and gently tug forward. The tractor parking brake should hold. I press the pedal again and shift to neutral."
+    }
+  },
+  "trailer": {
+    "en": {
+      "asset": "pretripaudios/airbrake/step7.mp3",
+      "text": "With the foot brake applied, I set the trailer parking brake and release the tractor parking brake. I check for clearance, select a low forward gear, release the pedal and gently tug forward. The trailer brakes should hold. I press the pedal again and shift to neutral."
+    }
+  },
+  "service": {
+    "en": {
+      "asset": "pretripaudios/airbrake/step8.mp3",
+      "text": "I check for normal air pressure and a clear path. With my foot on the brake, I release both parking brakes and select a forward gear. I move straight ahead at 5 miles per hour, apply the service brake and stop completely. I check for pulling to either side or a delayed stop. I set the parking brakes and shift to neutral."
+    }
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "2": [
+    {
+      "text": "Dashboard - all indicators\nHeadlight - high, low beams\nTurn signal - left and right working\nEmergency signal - ABS, DEF lights working\nEmergency equipment - fuse box, extra fuses present",
+      "asset": "pretripaudios/incabinspaction/step1.mp3"
+    },
+    {
+      "text": "Triangles - good & secure, no crack, no break\nFire extinguisher - good & secure, full charge, not expired\nWindshield - good & secure, no crack, no illegal stickers, clean\nWipers - good & secure, no broken or missing rubber blade, good connection\nWiper washer - working",
+      "asset": "pretripaudios/incabinspaction/step2.mp3"
+    },
+    {
+      "text": "Mirrors - good & secure, no crack, clean, adjusted to driver\nHeater/Defroster - front, driver side working\nCity horn & highway horn - working\nPlease sir, outside check lights\nAIR BRAKE TEST FINISHED",
+      "asset": "pretripaudios/incabinspaction/step3.mp3"
+    }
+  ],
+  "3": [
+    {
+      "text": "PRE-TRIP INSPECTION\nBegins with checking exterior components\nIt's important to name each item clearly\nFollow every step in order\nDo not skip anything",
+      "asset": "pretripaudios/pretripinspaction/step1.mp3"
+    },
+    {
+      "text": "All lights, clearance lights and lenses are working\nThey are clean and without cracks\nProper color\nWell secured\nEverything is in its place",
+      "asset": "pretripaudios/pretripinspaction/step2.mp3"
+    },
+    {
+      "text": "Under the truck there are no leaks\nNo drops or stains visible\nGround is dry\nVisual check is complete\nReady for next step",
+      "asset": "pretripaudios/pretripinspaction/step3.mp3"
+    },
+    {
+      "text": "Hood mirrors are clean\nThey are securely mounted\nNo cracks or chips\nProvide clear visibility\nChecked for stability",
+      "asset": "pretripaudios/pretripinspaction/step4.mp3"
+    },
+    {
+      "text": "Coolant reservoir is normal\nNo cracks or leaks\nLevel between min and max\nCap tightly closed\nMounted securely",
+      "asset": "pretripaudios/pretripinspaction/step5.mp3"
+    },
+    {
+      "text": "Power steering reservoir is working\nNo damage or leaks\nProper fluid level\nCap is tight\nMounted properly",
+      "asset": "pretripaudios/pretripinspaction/step6.mp3"
+    },
+    {
+      "text": "Oil dipstick – pull and wipe\nInsert it back, then pull again\nCheck that level is within range\nNo oil leaks around the stick\nDipstick is clean and functional",
+      "asset": "pretripaudios/pretripinspaction/step7.mp3"
+    },
+    {
+      "text": "All hoses are free of damage\nNo cuts, cracks or bulges\nNo signs of leaks\nSecurely attached along their length\nNot rubbing against other parts",
+      "asset": "pretripaudios/pretripinspaction/step8.mp3"
+    },
+    {
+      "text": "Air lines are in good condition\nNo cuts, cracks or bulges\nNo air leaks at any point\nSecurely mounted along the route\nNot touching moving parts",
+      "asset": "pretripaudios/pretripinspaction/step9.mp3"
+    },
+    {
+      "text": "Steering arm is intact and strong\nNo cracks, welds or breaks\nProperly mounted to chassis\nMoves without excessive play\nNot loose or unstable",
+      "asset": "pretripaudios/pretripinspaction/step10.mp3"
+    },
+    {
+      "text": "Steering box is secure\nNo cracks or weld marks\nNo sign of fluid leaks\nFirmly attached to the frame\nEverything functions correctly",
+      "asset": "pretripaudios/pretripinspaction/step11.mp3"
+    },
+    {
+      "text": "Steering linkage – fully intact\nAll 3 parts have no cracks or welds\nCastle nut and cotter pin are secure\nNo looseness or free play\nFirmly mounted to the system",
+      "asset": "pretripaudios/pretripinspaction/step12.mp3"
+    },
+    {
+      "text": "Shock absorbers – no cracks or leaks\nFunction properly under compression\nFirmly mounted to the frame\nNo visible damage or welds\nClean and dry from the outside",
+      "asset": "pretripaudios/pretripinspaction/step13.mp3"
+    },
+    {
+      "text": "Left leaf spring – no cracks or welds\nNot bent or deformed\nSecurely mounted in place\nNot shifted or misaligned\nNo rust or corrosion signs",
+      "asset": "pretripaudios/pretripinspaction/step14.mp3"
+    },
+    {
+      "text": "Spring mounts (front/back) – no damage\nNo cracks, breaks, or welds\nFirmly secured to the frame\nNo looseness or misalignment\nOperating properly and safely",
+      "asset": "pretripaudios/pretripinspaction/step15.mp3"
+    },
+    {
+      "text": "Brake hoses – no cuts or swelling\nNot worn or cracked\nNo air or fluid leaks\nSecurely fastened along the route\nNot touching sharp or moving parts",
+      "asset": "pretripaudios/pretripinspaction/step16.mp3"
+    },
+    {
+      "text": "Brakes are free from oil\nNo dirt or foreign material\nSurfaces are clean and dry\nNo leaks visible\nSafe for operation",
+      "asset": "pretripaudios/pretripinspaction/step17.mp3"
+    },
+    {
+      "text": "Tire has no cuts or bulges\nTread depth at least 4/32 inch\nProperly mounted and secure\nChecked with a pressure gauge\nNot touching vehicle parts",
+      "asset": "pretripaudios/pretripinspaction/step18.mp3"
+    },
+    {
+      "text": "Air valve has no leak\nCap is tightly on\nPressure at 105 PSI\nTested with gauge\nValve stem undamaged",
+      "asset": "pretripaudios/pretripinspaction/step19.mp3"
+    },
+    {
+      "text": "Rim has no cracks or welds\nPerfectly round shape\nNo egg-shaped damage near nuts\nProperly secured\nFree from rust or corrosion",
+      "asset": "pretripaudios/pretripinspaction/step20.mp3"
+    },
+    {
+      "text": "Lug nuts and studs not damaged\nNo shiny metal means tight\nNone are missing or broken\nNo illegal welds or cracks\nFirmly tightened",
+      "asset": "pretripaudios/pretripinspaction/step21.mp3"
+    },
+    {
+      "text": "Lenses and reflectors are intact\nNo cracks or damage\nProperly cleaned\nCorrect DOT color\nFirmly mounted",
+      "asset": "pretripaudios/pretripinspaction/step22.mp3"
+    },
+    {
+      "text": "Mirrors are undamaged\nClean and free of dirt\nAdjusted to the driver\nProperly mounted\nNo cracks or breaks",
+      "asset": "pretripaudios/pretripinspaction/step23.mp3"
+    },
+    {
+      "text": "Battery box has no cracks\nNo signs of corrosion\nSecurely attached\nNo illegal welds or breaks\nInspected visually",
+      "asset": "pretripaudios/pretripinspaction/step24.mp3"
+    },
+    {
+      "text": "Battery wires not cut\nNo damaged insulation\nStrong and clean contacts\nProperly mounted\nNo signs of burning",
+      "asset": "pretripaudios/pretripinspaction/step25.mp3"
+    },
+    {
+      "text": "DEF tank has no leaks\nNo cracks or damage\nMounted correctly\nCap locked and secure\nFluid level is normal",
+      "asset": "pretripaudios/pretripinspaction/step26.mp3"
+    },
+    {
+      "text": "DEF line – no leaks\nNo cuts or cracks\nSecurely attached\nVisually inspected\nNot rubbing against anything",
+      "asset": "pretripaudios/pretripinspaction/step27.mp3"
+    },
+    {
+      "text": "Fuel tank – no cracks or breaks\nNo leaks or damage\nCap securely closed\nProperly mounted\nNo illegal welds",
+      "asset": "pretripaudios/pretripinspaction/step28.mp3"
+    },
+    {
+      "text": "Fuel line – no cuts or leaks\nNo damage\nSecurely attached\nVisually checked\nNo signs of wear",
+      "asset": "pretripaudios/pretripinspaction/step29.mp3"
+    },
+    {
+      "text": "Truck and trailer frame – intact\nNo cracks or illegal welds\nNo extra holes\nAll bolts/nuts present\nCrossmembers secured",
+      "asset": "pretripaudios/pretripinspaction/step30.mp3"
+    },
+    {
+      "text": "Air line and electric cable connected\nProperly attached\nBetween truck and trailer\nNo damage or wear\nNo tension or drag",
+      "asset": "pretripaudios/pretripinspaction/step31.mp3"
+    },
+    {
+      "text": "Air line – no cuts or leaks\nGood condition\nSecurely attached\nChecked visually\nNot rubbing metal",
+      "asset": "pretripaudios/pretripinspaction/step32.mp3"
+    },
+    {
+      "text": "Electric cable – no cuts\nStrong connection\nNo damaged insulation\nFirmly attached\nVisually inspected",
+      "asset": "pretripaudios/pretripinspaction/step33.mp3"
+    },
+    {
+      "text": "Glad hands – not damaged\nTightly connected\nNo air leaks\nLocked in place\nChecked by hand",
+      "asset": "pretripaudios/pretripinspaction/step34.mp3"
+    },
+    {
+      "text": "Cables and hoses not touching frame\nVisually checked\nProperly secured\nNo rubbing or dragging\nInstalled correctly",
+      "asset": "pretripaudios/pretripinspaction/step35.mp3"
+    },
+    {
+      "text": "Trailer apron – no cracks\nNo welds or damage\nNo extra holes\nProperly mounted\nClean and dry",
+      "asset": "pretripaudios/pretripinspaction/step36.mp3"
+    },
+    {
+      "text": "Fifth wheel skid plate – greased\nEven surface\nNo cracks or welds\nNo corrosion\nReady to couple",
+      "asset": "pretripaudios/pretripinspaction/step37.mp3"
+    },
+    {
+      "text": "King pin – not bent\nNot worn\nRotates freely\nClean and dry\nReady to couple",
+      "asset": "pretripaudios/pretripinspaction/step38.mp3"
+    },
+    {
+      "text": "Fifth wheel platform – secured\nNo cracks or welds\nAll bolts present\nNo rust or damage\nMounted to frame",
+      "asset": "pretripaudios/pretripinspaction/step39.mp3"
+    },
+    {
+      "text": "Locking jaw – closed\nWrapped around king pin\nSecured tightly\nNo cracks or damage\nProper connection",
+      "asset": "pretripaudios/pretripinspaction/step40.mp3"
+    },
+    {
+      "text": "Release handle – locked\nGood and secure\nNo damage or wear\nProperly aligned\nNot loose or bent",
+      "asset": "pretripaudios/pretripinspaction/step41.mp3"
+    },
+    {
+      "text": "No space between fifth wheel and apron\nTight connection\nNo gap or looseness\nLocked in place\nVisually inspected",
+      "asset": "pretripaudios/pretripinspaction/step42.mp3"
+    },
+    {
+      "text": "Landing gear – legs fully up\nProperly mounted\nAll parts present\nGood and secure\nNo damage or defects",
+      "asset": "pretripaudios/pretripinspaction/step43.mp3"
+    },
+    {
+      "text": "Landing gear handle – locked\nSecure and tight\nNo cracks or breaks\nProper position\nStored correctly",
+      "asset": "pretripaudios/pretripinspaction/step44.mp3"
+    },
+    {
+      "text": "Good space between truck and landing gear\nNo touching\nSafe clearance\nNothing obstructing\nVerified visually",
+      "asset": "pretripaudios/pretripinspaction/step45.mp3"
+    },
+    {
+      "text": "Cross members and floor – no cracks\nNo illegal welds\nNo extra holes\nProperly mounted\nGood and secure",
+      "asset": "pretripaudios/pretripinspaction/step46.mp3"
+    },
+    {
+      "text": "Reflective tape – clean\nCorrect color\nAll around trailer\nNo peeling or missing\nProperly attached",
+      "asset": "pretripaudios/pretripinspaction/step47.mp3"
+    },
+    {
+      "text": "Back of trailer – good and secure\nAll lights functioning\nLenses and reflectors not cracked\nProper color used\nClean and properly mounted",
+      "asset": "pretripaudios/pretripinspaction/step48.mp3"
+    },
+    {
+      "text": "Pre-trip inspection finished\nThank you, sir\nAll steps completed\nReady for the test\nVehicle fully inspected",
+      "asset": "pretripaudios/pretripinspaction/step49.mp3"
+    }
+  ]
+}

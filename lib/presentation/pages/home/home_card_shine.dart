@@ -7,8 +7,12 @@ class HomeCardShine extends StatelessWidget {
     required this.animation,
     required this.index,
     required this.child,
+    this.tint,
+    this.radius,
   });
   final Animation<double> animation;
+  final Color? tint;
+  final BorderRadius? radius;
   final int index;
   final Widget child;
 
@@ -19,8 +23,9 @@ class HomeCardShine extends StatelessWidget {
       foregroundPainter: _DoubleShine(
         animation,
         index,
-        StudyTheme.action.colors.first,
-        colors.panel().borderRadius!.resolve(Directionality.of(context)),
+        tint ?? StudyTheme.action.colors.first,
+        radius ??
+            colors.panel().borderRadius!.resolve(Directionality.of(context)),
       ),
       child: child,
     );

@@ -1,21 +1,19 @@
 import 'package:equatable/equatable.dart';
 
-
 // Модель для ответа с дорожными знаками
 class RoadSignResponse extends Equatable {
   final int total;
   final Map<String, RoadSignModel> signs;
 
-  const RoadSignResponse({
-    required this.total,
-    required this.signs,
-  });
+  const RoadSignResponse({required this.total, required this.signs});
 
   factory RoadSignResponse.fromJson(Map<String, dynamic> json) {
     return RoadSignResponse(
       total: json['total'] ?? 0,
-      signs: (json['signs'] as Map<String, dynamic>?)?.map((key, value) =>
-          MapEntry(key, RoadSignModel.fromJson(key, value))) ??
+      signs:
+          (json['signs'] as Map<String, dynamic>?)?.map(
+            (key, value) => MapEntry(key, RoadSignModel.fromJson(key, value)),
+          ) ??
           {},
     );
   }
@@ -30,10 +28,7 @@ class RoadSignResponse extends Equatable {
   @override
   List<Object?> get props => [total, signs];
 
-  RoadSignResponse copyWith({
-    int? total,
-    Map<String, RoadSignModel>? signs,
-  }) {
+  RoadSignResponse copyWith({int? total, Map<String, RoadSignModel>? signs}) {
     return RoadSignResponse(
       total: total ?? this.total,
       signs: signs ?? this.signs,
@@ -44,42 +39,56 @@ class RoadSignResponse extends Equatable {
 class RoadSignModel extends Equatable {
   final String id;
   final String imageUrl;
+  final String? upperImageUrl;
+  // Maps displayed letters to the original option IDs stored on the device.
+  final Map<String, String> optionIds;
+
+  String? displayLetter(String? id) {
+    if (id == null || optionIds.isEmpty) return id;
+    return optionIds.entries.where((pair) => pair.value == id).firstOrNull?.key;
+  }
+
   final Map<String, QuizModel> quiz; // 'en', 'ru', 'uk', 'es'
 
   const RoadSignModel({
     required this.id,
     required this.imageUrl,
+    this.upperImageUrl,
+    this.optionIds = const {},
     required this.quiz,
   });
 
-factory RoadSignModel.fromJson(String id, Map<String, dynamic> json) {
-  final quiz = <String, QuizModel>{};
-  
-  // Проверяем все возможные языки
-  for (final lang in ['en', 'ru', 'uk', 'es']) {
-    if (json[lang] != null && json[lang] is Map<String, dynamic>) {
-      quiz[lang] = QuizModel.fromJson(Map<String, dynamic>.from(json[lang]));
-    }
-  }
+  factory RoadSignModel.fromJson(String id, Map<String, dynamic> json) {
+    final quiz = <String, QuizModel>{};
 
-  return RoadSignModel(
-    id: id,
-    imageUrl: json['imageUrl'] ?? '',
-    quiz: quiz,
-  );
-}
+    // Проверяем все возможные языки
+    for (final lang in ['en', 'ru', 'uk', 'es']) {
+      if (json[lang] != null && json[lang] is Map<String, dynamic>) {
+        quiz[lang] = QuizModel.fromJson(Map<String, dynamic>.from(json[lang]));
+      }
+    }
+
+    return RoadSignModel(
+      id: id,
+      optionIds: Map<String, String>.from(json['optionIds'] ?? {}),
+      upperImageUrl: json['upperImageUrl'],
+      imageUrl: json['imageUrl'] ?? '',
+      quiz: quiz,
+    );
+  }
 
   Map<String, dynamic> toJson() {
     return {
       'imageUrl': imageUrl,
+      if (upperImageUrl != null) 'upperImageUrl': upperImageUrl,
+      if (optionIds.isNotEmpty) 'optionIds': optionIds,
       ...quiz.map((lang, quizData) => MapEntry(lang, quizData.toJson())),
     };
   }
 
   @override
-  List<Object?> get props => [id, imageUrl, quiz];
+  List<Object?> get props => [id, imageUrl, upperImageUrl, optionIds, quiz];
 }
-
 
 class QuizModel extends Equatable {
   final String question;
@@ -118,11 +127,11 @@ class QuizModel extends Equatable {
 
   @override
   List<Object?> get props => [
-    question, 
-    options, 
-    correctAnswer, 
-    explanation, 
-    signName // ← ДОБАВЛЕНО В EQUATABLE
+    question,
+    options,
+    correctAnswer,
+    explanation,
+    signName, // ← ДОБАВЛЕНО В EQUATABLE
   ];
 
   QuizModel copyWith({
@@ -141,5 +150,3 @@ class QuizModel extends Equatable {
     );
   }
 }
-
-

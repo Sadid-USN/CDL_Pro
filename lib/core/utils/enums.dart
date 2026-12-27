@@ -17,4 +17,4 @@ enum PolicyType { termsOfUse, privacyPolicy }
 
 enum MyProduct { weekly, monthly, threeMonths, sixMonths, yearly }
 
-enum RoadSignScreenMode { selection, list, quiz }
+enum RoadSignScreenMode { list, detail, quiz }

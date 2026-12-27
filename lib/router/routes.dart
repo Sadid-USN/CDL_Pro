@@ -30,14 +30,14 @@ class AppRouter extends RootStackRouter {
         AutoRoute(page: HomeRoute.page, initial: true),
         AutoRoute(page: TestCatalogRoute.page, path: 'tests'),
         AutoRoute(page: SettingsRoute.page),
-        AutoRoute(page: ProfileRoute.page),
+        AutoRoute(page: ProfileRoute.page, path: 'profile'),
       ],
     ),
     AutoRoute(page: MainCategoryRoute.page),
     AutoRoute(page: OverviewCategoryRoute.page),
     AutoRoute(page: QuizRoute.page),
     AutoRoute(page: ImagesRoute.page),
-    AutoRoute(page: SignUpRoute.page),
+    RedirectRoute(path: '/sign-up', redirectTo: '/main/profile?register=true'),
     AutoRoute(page: PolicyRoute.page),
   ];
 }

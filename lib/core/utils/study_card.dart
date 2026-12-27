@@ -2,36 +2,49 @@ import 'package:cdl_pro/core/constants/app_logos.dart';
 import 'package:cdl_pro/core/themes/study_theme.dart';
 import 'package:flutter/widgets.dart';
 import 'study_action.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 
 enum StudyCardLayout { row, tile }
 
-class StudyCard extends StatelessWidget {
+class StudyCard extends HookWidget {
   const StudyCard({
     super.key,
     required this.title,
     required this.onTap,
     this.icon,
+    this.leading,
     this.subtitle,
+    this.titleDetail,
+    this.metric,
     this.footer,
     this.locked = false,
     this.layout = StudyCardLayout.row,
     this.compact = false,
+    this.featured = false,
+    this.iconExtent,
   });
 
   final String title;
-  final String? icon, subtitle;
+  final String? icon, subtitle, titleDetail;
+  final Widget? leading;
+  final Widget? metric;
   final Widget? footer;
   final VoidCallback? onTap;
   final StudyCardLayout layout;
-  final bool locked, compact;
+  final bool locked, compact, featured;
+  final double? iconExtent;
 
   @override
   Widget build(BuildContext context) {
     final colors = StudyTheme.of(context);
     final tile = layout == StudyCardLayout.tile;
-    final size = tile ? (compact ? 38.0 : 44.0) : 60.0;
+    final pressed = useState(false);
+    final motion =
+        (tile || compact) && !MediaQuery.disableAnimationsOf(context);
+    final size = iconExtent ?? (tile ? (compact ? 34.0 : 44.0) : 60.0);
     final leading =
-        icon == null
+        this.leading ??
+        (icon == null
             ? null
             : Container(
               width: size,
@@ -41,15 +54,34 @@ class StudyCard extends StatelessWidget {
                 radius: tile ? 13 : 15,
                 highlighted: true,
               ),
-              child: StudyIcon(icon!, colors.accent, size: tile ? 29 : 36),
-            );
+              child: StudyIcon(
+                icon!,
+                colors.accent,
+                size: tile ? (compact ? 25 : 30) : size * .6,
+              ),
+            ));
     final trailing = StudyIcon(
       locked ? AppLogos.lockClosed : AppLogos.chevron,
-      locked ? colors.accent : colors.muted,
+      locked || featured ? colors.accent : colors.muted,
       size: tile ? 20 : 22,
     );
+    final heading = TextStyle(
+      inherit: false,
+      color: colors.text,
+      fontSize:
+          compact
+              ? (tile ? 14 : 16)
+              : tile
+              ? 16
+              : 18,
+      height: 1.16,
+      fontWeight: FontWeight.w700,
+    );
     final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment:
+          metric == null
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.stretch,
       mainAxisSize: tile ? MainAxisSize.max : MainAxisSize.min,
       children: [
         if (tile) ...[
@@ -57,21 +89,30 @@ class StudyCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [if (leading != null) leading, trailing],
           ),
-          const SizedBox(height: 9),
+          SizedBox(height: compact ? 4 : 9),
         ],
-        Text(
-          title,
-          style: TextStyle(
-            inherit: false,
-            color: colors.text,
-            fontSize: tile ? (compact ? 14 : 16) : 18,
-            height: 1.16,
-            fontWeight: FontWeight.w700,
+        if (metric == null && titleDetail == null)
+          Text(title, style: heading)
+        else
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Wrap(
+                spacing: 6,
+                children: [
+                  Text(title, style: heading),
+                  if (titleDetail != null) Text(titleDetail!, style: heading),
+                ],
+              ),
+              if (metric != null) metric!,
+            ],
           ),
-        ),
         if (tile) const Spacer(),
         if (subtitle != null) ...[
-          const SizedBox(height: 5),
+          SizedBox(height: compact ? 3 : 5),
           Text(
             subtitle!,
             style: TextStyle(
@@ -82,14 +123,33 @@ class StudyCard extends StatelessWidget {
             ),
           ),
         ],
-        if (footer != null) ...[const SizedBox(height: 8), footer!],
+        if (footer != null) ...[SizedBox(height: compact ? 4 : 8), footer!],
       ],
     );
-    return StudyAction(
+    final action = StudyAction(
+      onHighlightChanged: motion ? (active) => pressed.value = active : null,
       onTap: onTap,
-      decoration: colors.panel(),
+      decoration: colors.panel(
+        gradient:
+            tile
+                ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.lerp(colors.surface, colors.heroStart, .55)!,
+                    colors.surface,
+                    Color.lerp(colors.surface, colors.heroEnd, .38)!,
+                  ],
+                )
+                : featured
+                ? colors.hero
+                : null,
+      ),
       child: Padding(
-        padding: EdgeInsets.all(tile ? (compact ? 9 : 12) : 15),
+        padding: EdgeInsets.symmetric(
+          horizontal: tile ? (compact ? 7 : 12) : 15,
+          vertical: compact ? (tile ? 7 : 10) : (tile ? 12 : 15),
+        ),
         child:
             tile
                 ? content
@@ -105,6 +165,13 @@ class StudyCard extends StatelessWidget {
                   ],
                 ),
       ),
+    );
+    if (!motion) return action;
+    return AnimatedScale(
+      scale: pressed.value ? .98 : 1,
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOutCubic,
+      child: action,
     );
   }
 }

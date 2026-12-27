@@ -1,278 +1,244 @@
-import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:cdl_pro/core/constants/constants.dart';
-import 'package:cdl_pro/core/core.dart';
-import 'package:cdl_pro/core/utils/utils.dart';
-import 'package:cdl_pro/domain/models/models.dart';
+import 'package:cdl_pro/core/themes/study_theme.dart';
+import 'package:cdl_pro/core/utils/app_launcher.dart';
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
+import 'package:cdl_pro/core/utils/enums.dart';
+import 'package:cdl_pro/core/utils/study_action.dart';
+import 'package:cdl_pro/data/impl/policy_repository.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
-import 'package:cdl_pro/presentation/blocs/settings_bloc/settings.dart';
+import 'package:cdl_pro/presentation/blocs/policy_cubit.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get_it/get_it.dart';
+import '../home/quiz/widgets/catalog_header.dart';
 
 @RoutePage()
 class PolicyPage extends StatelessWidget {
-  final PolicyType type;
-
   const PolicyPage({super.key, required this.type});
+  final PolicyType type;
 
   @override
   Widget build(BuildContext context) {
-    final selectedLang = context.read<SettingsBloc>().state.selectedLang;
-    final langCode = SettingsBloc.getLanguageCode(selectedLang);
+    final language = context.locale.languageCode;
+    return BlocProvider(
+      key: ValueKey((type, language)),
+      create:
+          (_) => PolicyCubit(
+            () => PolicyRepository(
+              GetIt.I<FirebaseFirestore>(),
+            ).load(type, language),
+          )..open(),
+      child: PolicyView(type: type, onBack: () => context.router.maybePop()),
+    );
+  }
+}
 
-    return FutureBuilder<DocumentSnapshot>(
-      future: FirebaseFirestore.instance
-          .collection(
-            type == PolicyType.termsOfUse ? 'termsOfUse' : 'PrivacyPolicy',
-          )
-          .limit(1)
-          .get()
-          .then((snap) => snap.docs.first),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(body: Center(child: CdlProLoader()));
-        }
+class PolicyView extends StatelessWidget {
+  const PolicyView({super.key, required this.type, required this.onBack});
+  final PolicyType type;
+  final VoidCallback onBack;
 
-        if (!snapshot.hasData || !snapshot.data!.exists) {
-          return const Scaffold(
-            body: Center(child: Text("Document not found")),
-          );
-        }
-
-        final data = snapshot.data!.data() as Map<String, dynamic>;
-
-        if (type == PolicyType.termsOfUse) {
-          final terms = TermsOfUseModel.fromJson(data);
-          final localized = terms.terms[langCode];
-
-          if (localized == null) {
-            return const Scaffold(
-              body: Center(child: Text("Translation not available")),
-            );
-          }
-
-          return Scaffold(
-            appBar: AppBar(
-              title: Text(localized.title, style: AppTextStyles.merriweather14),
-            ),
-            body: Stack(
-              children: [
-                IgnorePointer(
-                  child: Center(
-                    child: Opacity(
-                      opacity: 0.2,
-                      child: SvgPicture.asset(
-                        AppLogos.termOfUse,
-                        height: 180,
-                        colorFilter: ColorFilter.mode(
-                          Theme.of(context).colorScheme.onSurface,
-                          BlendMode.srcIn,
-                        ),
-                        fit: BoxFit.contain,
-                      ),
+  @override
+  Widget build(BuildContext context) {
+    final colors = StudyTheme.of(context);
+    final privacy = type == PolicyType.privacyPolicy;
+    final state = context.watch<PolicyCubit>().state;
+    final document = state.document;
+    final text = TextStyle(
+      inherit: false,
+      color: colors.text,
+      fontSize: 16,
+      height: 1.45,
+    );
+    final muted = text.copyWith(fontSize: 14, color: colors.muted);
+    return Scaffold(
+      backgroundColor: colors.background,
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: CatalogHeader(
+                    title: context.tr(
+                      privacy
+                          ? LocaleKeys.privacyPolicy
+                          : LocaleKeys.termsOfUse,
                     ),
+                    onBack: onBack,
                   ),
                 ),
-                ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: localized.sections.length + 1,
-                  itemBuilder: (context, index) {
-                    if (index == 0) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        // 'Effective Date: ${localized.effectiveDate}',
-                        child: Text(
-                          LocaleKeys.effectiveDate.tr(
-                            namedArgs: {
-                              "effectiveDate": localized.effectiveDate,
-                            },
-                          ),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      );
-                    }
-
-                    final section = localized.sections[index - 1];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 20),
+                if (state.status == LoadingStatus.loading)
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(child: CdlProLoader()),
+                  )
+                else ...[
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    sliver: SliverToBoxAdapter(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (index == 1)
-                            ElevatedButton(
-                              onPressed: () {
-                                AppLauncher.openLinkUrl(
-                                  AppConstants.tirmsOfUseUrl,
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                backgroundColor: AppColors.lightPrimary,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 24,
-                                  vertical: 12,
+                          Container(
+                            decoration: colors.panel(gradient: colors.hero),
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 76,
+                                  height: 76,
+                                  alignment: Alignment.center,
+                                  decoration: colors.panel(
+                                    radius: 38,
+                                    highlighted: true,
+                                  ),
+                                  child: StudyIcon(
+                                    privacy
+                                        ? AppLogos.privacyPolicyIcon
+                                        : AppLogos.termOfUse,
+                                    colors.accent,
+                                    size: 42,
+                                  ),
                                 ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                elevation: 4,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.open_in_new, size: 18),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    LocaleKeys.followTheLink.tr(),
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w500,
+                                const SizedBox(height: 14),
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    document?.title ??
+                                        context.tr(
+                                          state.status == LoadingStatus.error
+                                              ? LocaleKeys.policyError
+                                              : LocaleKeys.policyMissing,
+                                        ),
+                                    textAlign: TextAlign.center,
+                                    style: text.copyWith(
+                                      fontSize: 20,
+                                      height: 1.24,
+                                      fontWeight: FontWeight.w800,
                                     ),
+                                  ),
+                                ),
+                                if (document != null) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    context.tr(
+                                      LocaleKeys.effectiveDate,
+                                      namedArgs: {
+                                        'effectiveDate': document.date,
+                                      },
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    style: muted,
+                                  ),
+                                  if (document.cached)
+                                    Text(
+                                      context.tr(LocaleKeys.policyCached),
+                                      style: muted,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          StudyAction(
+                            onTap:
+                                () => AppLauncher.openLinkUrl(
+                                  privacy
+                                      ? AppConstants.privacyPolicyUrl
+                                      : AppConstants.tirmsOfUseUrl,
+                                ),
+                            decoration: colors.panel(
+                              highlighted: true,
+                              radius: 16,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      context.tr(LocaleKeys.policyOriginal),
+                                      style: text.copyWith(
+                                        color: colors.accent,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  StudyIcon(
+                                    AppLogos.arrowRight,
+                                    colors.accent,
+                                    size: 22,
                                   ),
                                 ],
                               ),
                             ),
-                          SizedBox(height: 10.h),
-
-                          // TextButton(
-                          //   onPressed: () {
-                          //     AppLauncher.openLinkUrl(
-                          //       AppConstants.tirmsOfUseUrl,
-                          //     );
-                          //     // AppLauncher.openLinkUrl(AppConstants.privacyPolicyUrl);
-                          //   },
-                          //   child: Text('LINK'),
-                          // ),
-                          Text(
-                            section.title,
-                            style: AppTextStyles.merriweatherBold14.copyWith(
-                              color: AppColors.softBlack,
-                            ),
                           ),
-                          const SizedBox(height: 8),
-                          Text(section.content),
+                          if (document == null) ...[
+                            const SizedBox(height: 12),
+                            StudyPrimaryButton(
+                              title: context.tr(LocaleKeys.catalogRetry),
+                              onTap: context.read<PolicyCubit>().open,
+                            ),
+                          ],
                         ],
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          );
-        } else {
-          final policy = PrivacyPolicyModel.fromJson(data);
-          final localized = policy.localized[langCode];
-
-          if (localized == null) {
-            return const Scaffold(
-              body: Center(child: Text("Translation not available")),
-            );
-          }
-
-          return Scaffold(
-            appBar: AppBar(
-              title: Text(localized.title, style: AppTextStyles.merriweather14),
-            ),
-            body: Stack(
-              children: [
-                IgnorePointer(
-                  child: Center(
-                    child: Opacity(
-                      opacity: 0.3,
-                      child: SvgPicture.asset(
-                        AppLogos.privacyPolicyIcon,
-                        height: 180,
-                        colorFilter: ColorFilter.mode(
-                          Theme.of(context).colorScheme.onSurface,
-                          BlendMode.srcIn,
-                        ),
-
-                        fit: BoxFit.contain,
                       ),
                     ),
                   ),
-                ),
-                ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: localized.sections.length + 1,
-                  itemBuilder: (context, index) {
-                    if (index == 0) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Text(
-                          LocaleKeys.effectiveDate.tr(
-                            namedArgs: {
-                              "effectiveDate": localized.effectiveDate,
-                            },
-                          ),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      );
-                    }
-
-                    final section = localized.sections[index - 1];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (index == 1)
-                            ElevatedButton(
-                              onPressed: () {
-                                AppLauncher.openLinkUrl(
-                                  AppConstants.privacyPolicyUrl,
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                backgroundColor: AppColors.lightPrimary,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 24,
-                                  vertical: 12,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                elevation: 4,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.open_in_new, size: 18),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    LocaleKeys.followTheLink.tr(),
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w500,
+                  if (document != null)
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      sliver: SliverList.builder(
+                        itemCount: document.sections.length,
+                        itemBuilder: (context, index) {
+                          final section = document.sections[index];
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(16),
+                            decoration: colors.panel(),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    section.title,
+                                    style: text.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.25,
+                                      fontSize: 17,
                                     ),
                                   ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(section.content, style: text),
+                              ],
                             ),
-                          SizedBox(height: 10.h),
-                          Text(
-                            section.title,
-                            style: AppTextStyles.merriweatherBold14.copyWith(
-                              color: AppColors.softBlack,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(section.content),
-                        ],
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                      child: StudyOutlineButton(
+                        title: context.tr(LocaleKeys.policyBack),
+                        onTap: onBack,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
-          );
-        }
-      },
+          ),
+        ),
+      ),
     );
   }
 }

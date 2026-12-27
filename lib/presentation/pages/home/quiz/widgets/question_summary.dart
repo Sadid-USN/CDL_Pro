@@ -1,3 +1,4 @@
+import 'study_timeline.dart';
 import 'package:cdl_pro/core/themes/study_theme.dart';
 import 'package:cdl_pro/domain/models/quiz_block.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
@@ -34,7 +35,7 @@ class QuestionSummary extends StatelessWidget {
           DecoratedBox(
             decoration: colors.panel(gradient: colors.hero, radius: 22),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -58,21 +59,14 @@ class QuestionSummary extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: progress.fraction),
-                    duration:
-                        MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 320),
-                    curve: Curves.easeOutCubic,
-                    builder: (_, value, _) => _Timeline(fraction: value),
-                  ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
+                  StudyTimeline(fraction: progress.fraction),
+                  const SizedBox(height: 8),
                   Wrap(
                     alignment: WrapAlignment.spaceBetween,
                     spacing: 6,
                     runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         context.tr(
@@ -82,11 +76,24 @@ class QuestionSummary extends StatelessWidget {
                         style: muted,
                       ),
                       if (!block.requiresPremium)
-                        Text(
-                          context.tr(LocaleKeys.freeBlock),
-                          style: muted.copyWith(
-                            color: colors.success,
-                            fontWeight: FontWeight.w700,
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.success.withValues(alpha: .13),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            child: Text(
+                              context.tr(LocaleKeys.freeBlock),
+                              style: muted.copyWith(
+                                fontSize: 13,
+                                color: colors.success,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ),
                     ],
@@ -97,43 +104,9 @@ class QuestionSummary extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(context.tr(LocaleKeys.chooseQuestion), style: heading),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
         ],
       ),
-    );
-  }
-}
-
-class _Timeline extends StatelessWidget {
-  const _Timeline({required this.fraction});
-  final double fraction;
-  @override
-  Widget build(BuildContext context) {
-    final colors = StudyTheme.of(context);
-    const count = 24;
-    return Row(
-      children: [
-        for (int i = 0; i < count; i++)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 1.5),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: ColoredBox(
-                  color: colors.outline,
-                  child: FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: (fraction * count - i).clamp(0.0, 1.0),
-                    child: const DecoratedBox(
-                      decoration: BoxDecoration(gradient: StudyTheme.action),
-                      child: SizedBox(height: 8),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
 }

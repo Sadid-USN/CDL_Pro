@@ -8,7 +8,7 @@ String legacyQuizId(List<Question> questions, String category) {
 }
 
 typedef QuizKey =
-    ({String uid, String category, String quizId, String language});
+    ({String? uid, String category, String quizId, String language});
 
 class QuizProgress {
   QuizProgress({
@@ -25,7 +25,27 @@ class QuizProgress {
 }
 
 abstract interface class QuizProgressRepository {
+  bool get hasGuestProgress;
+
+  /// Moves guest attempts only after consent. Returns the number of conflicts.
+  Future<int> transferGuestProgress(String uid);
+
   QuizProgress? cached(QuizKey key);
+
+  Set<String> openedQuestions(QuizKey key);
+  Future<void> saveOpenedQuestions(QuizKey key, Set<String> ids);
+
+  /// Refresh attempts, including those edited on another device for one account, category and language.
+  Future<Map<String, QuizProgress>> refreshAttempts({
+    required String uid,
+    required String category,
+    required String language,
+    required Set<String> quizIds,
+  });
+
+  /// Returns null for a new attempt and propagates read failures for retry.
+  Future<QuizProgress?> readProgress(QuizKey key);
+
   Future<QuizProgress?> load(QuizKey key);
   Future<void> save(QuizKey key, QuizProgress progress);
   Future<void> clear(QuizKey key, {required bool remote});

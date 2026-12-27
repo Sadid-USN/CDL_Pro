@@ -1,5 +1,4 @@
 import 'package:cdl_pro/data/impl/study_catalog_repository.dart';
-import 'package:cdl_pro/core/utils/database_helper.dart';
 import 'package:cdl_pro/core/utils/diagnostics.dart';
 import 'package:cdl_pro/core/utils/secure_storage_service.dart';
 import 'package:cdl_pro/core/utils/user_holder.dart';
@@ -38,17 +37,21 @@ void initDiagnostics() {
 }
 
 Future<void> initDependencies() async {
+  final prefs = await SharedPreferences.getInstance();
+  // Older versions stored a second language preference in EasyLocalization.
+  final legacy = prefs.getString('locale');
+  if (legacy != null) {
+    if (!prefs.containsKey('selectedLang')) {
+      await prefs.setString('selectedLang', legacy);
+    }
+    await prefs.remove('locale');
+  }
   await EasyLocalization.ensureInitialized();
   await Firebase.initializeApp();
   getIt.registerLazySingleton<VersionService>(() => VersionService(Dio()));
 
   /* ───────────────  CORE SINGLETONS  ─────────────── */
-  final prefs = await SharedPreferences.getInstance();
   getIt.registerSingleton<SharedPreferences>(prefs);
-
-  final dbHelper = DatabaseHelper.instance;
-  await dbHelper.database; // Инициализируем базу данных
-  getIt.registerSingleton<DatabaseHelper>(dbHelper);
 
   getIt.registerLazySingleton<FirebaseFirestore>(
     () => FirebaseFirestore.instance,
@@ -70,7 +73,10 @@ Future<void> initDependencies() async {
   );
 
   /* ───────────────  UserHolder─────────────── */
-  getIt.registerLazySingleton<UserHolder>(() => UserHolder());
+  getIt.registerLazySingleton<UserHolder>(
+    () =>
+        UserHolder(current: () => getIt<ProfileBloc>().state.signedInUser?.uid),
+  );
 
   /* ───────────────  APPLICATION BLoC’и / сервисы  ─────────────── */
   getIt.registerLazySingleton(
@@ -95,7 +101,11 @@ Future<void> initDependencies() async {
     () => ProfileBloc(initializeOnCreate: true, prefs: prefs),
   );
   getIt.registerLazySingleton<QuizProgressRepository>(
-    () => QuizProgressRepositoryImpl(prefs, getIt<FirebaseFirestore>()),
+    () => QuizProgressRepositoryImpl(
+      prefs,
+      getIt<FirebaseFirestore>(),
+      currentUid: () => getIt<UserHolder>().uid,
+    ),
   );
   getIt.registerLazySingleton<CDLTestsBloc>(
     () => CDLTestsBloc(getIt<QuizProgressRepository>(), getIt<UserHolder>()),

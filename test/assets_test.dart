@@ -29,14 +29,14 @@ void main() {
     }
   });
 
-  testWidgets('all 36 SVG assets decode and render at two sizes and tints', (
+  testWidgets('all 38 SVG assets decode and render at two sizes and tints', (
     tester,
   ) async {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
     final paths = manifest.listAssets().where(
       (p) => p.startsWith('assets/svg/icons/') && p.endsWith('.svg'),
     );
-    expect(paths, hasLength(36));
+    expect(paths, hasLength(38));
     for (final size in [24.0, 48.0]) {
       for (final color in [const Color(0xff202234), const Color(0xfff2f1f8)]) {
         await tester.pumpWidget(
@@ -57,7 +57,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.byType(SvgPicture), findsNWidgets(36));
+        expect(find.byType(SvgPicture), findsNWidgets(38));
       }
     }
   });
@@ -71,7 +71,7 @@ void main() {
     ]) {
       expect(
         RegExp(
-          r'assets/(images|icons|svgs)/',
+          r'assets/(?:(?:images|icons|svgs|lottie)/|branding/(?:truck\.png|home_mark\.svg))',
         ).hasMatch(file.readAsStringSync()),
         isFalse,
         reason: file.path,

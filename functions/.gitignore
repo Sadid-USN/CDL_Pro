@@ -1,0 +1,5 @@
+node_modules/
+.env*
+.secret*
+*.p8
+*.log

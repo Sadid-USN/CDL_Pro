@@ -1,3 +1,8 @@
+import 'package:cdl_pro/presentation/blocs/profile_bloc/profile.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../profile/widgets/user_avatar.dart';
+import 'package:cdl_pro/presentation/blocs/inspection_cubit.dart';
+import 'quiz/views/pre_trip_inspection_view.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:cdl_pro/core/constants/app_logos.dart';
 import 'package:cdl_pro/core/themes/study_theme.dart';
@@ -23,6 +28,10 @@ void openStudySection(BuildContext context, AppDataType type) {
     context.tabsRouter.setActiveIndex(MainTab.tests.index);
     return;
   }
+  if (type == AppDataType.tripInseption) {
+    context.read<InspectionCubit>().open();
+    return;
+  }
   context.read<SettingsBloc>().add(ChangeType(type));
   context.router.push(const MainCategoryRoute());
 }
@@ -31,14 +40,41 @@ void openStudySection(BuildContext context, AppDataType type) {
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
   @override
-  Widget build(BuildContext context) => HomeContent(
-    onProfile: () => context.tabsRouter.setActiveIndex(MainTab.profile.index),
-    onOpen: (type) => openStudySection(context, type),
-  );
+  Widget build(BuildContext context) {
+    final state = context.watch<InspectionCubit>().state;
+    final user = context.select((ProfileBloc b) => b.state.signedInUser);
+    return AnimatedSwitcher(
+      duration:
+          MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 230),
+      switchInCurve: Curves.easeOutCubic,
+      child:
+          state.view == InspectionView.home
+              ? HomeContent(
+                user: user,
+                onProfile:
+                    () => context.tabsRouter.setActiveIndex(
+                      MainTab.profile.index,
+                    ),
+                onOpen: (type) => openStudySection(context, type),
+              )
+              : PreTripInspectionView(
+                state: state,
+                onBack: context.read<InspectionCubit>().back,
+              ),
+    );
+  }
 }
 
 class HomeContent extends HookWidget {
-  const HomeContent({super.key, required this.onProfile, required this.onOpen});
+  const HomeContent({
+    super.key,
+    this.user,
+    required this.onProfile,
+    required this.onOpen,
+  });
+  final User? user;
   static bool _introPlayed = false;
   final VoidCallback onProfile;
   final ValueChanged<AppDataType> onOpen;
@@ -67,9 +103,10 @@ class HomeContent extends HookWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
           child: ListView(
+            key: const PageStorageKey("home-sections"),
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
             children: [
-              _HomeHeader(onProfile: onProfile),
+              _HomeHeader(onProfile: onProfile, user: user),
               const SizedBox(height: 16),
               PracticeCard(onStart: tests),
               const SizedBox(height: 20),
@@ -130,7 +167,8 @@ class HomeContent extends HookWidget {
 }
 
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.onProfile});
+  const _HomeHeader({required this.onProfile, required this.user});
+  final User? user;
   final VoidCallback onProfile;
   @override
   Widget build(BuildContext context) {
@@ -178,7 +216,10 @@ class _HomeHeader extends StatelessWidget {
           onTap: onProfile,
           decoration: colors.panel(radius: 15),
           child: Center(
-            child: StudyIcon(AppLogos.profile, colors.accent, size: 28),
+            child:
+                user == null
+                    ? StudyIcon(AppLogos.profile, colors.accent, size: 28)
+                    : UserAvatar(user: user!, size: 42),
           ),
         ),
       ],

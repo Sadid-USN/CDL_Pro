@@ -30,7 +30,7 @@ class TestCategoryCard extends StatelessWidget {
     final secondary = TextStyle(
       inherit: false,
       color: colors.muted,
-      fontSize: 12,
+      fontSize: narrow ? 11 : 12,
     );
     return StudyCard(
       layout: StudyCardLayout.tile,
@@ -43,7 +43,7 @@ class TestCategoryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (reserveAvailability) ...[
-            const SizedBox(height: 5),
+            SizedBox(height: narrow ? 0 : 5),
             Visibility(
               maintainSize: true,
               maintainState: true,
@@ -58,7 +58,7 @@ class TestCategoryCard extends StatelessWidget {
               ),
             ),
           ],
-          if (reserveAvailability) const SizedBox(height: 6),
+          if (reserveAvailability) SizedBox(height: narrow ? 3 : 6),
           SizedBox(
             width: double.infinity,
             child: Wrap(
@@ -77,7 +77,7 @@ class TestCategoryCard extends StatelessWidget {
                       style: TextStyle(
                         inherit: false,
                         color: colors.text,
-                        fontSize: narrow ? 20 : 22,
+                        fontSize: narrow ? 19 : 22,
                         height: 1.1,
                         fontWeight: FontWeight.w800,
                       ),
@@ -85,9 +85,9 @@ class TestCategoryCard extends StatelessWidget {
                   ],
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 6,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: narrow ? 5 : 7,
+                    vertical: narrow ? 4 : 6,
                   ),
                   decoration: BoxDecoration(
                     color: colors.success.withValues(alpha: .12),
@@ -105,7 +105,7 @@ class TestCategoryCard extends StatelessWidget {
                       inherit: false,
                       color: colors.success,
                       fontWeight: FontWeight.w700,
-                      fontSize: 12,
+                      fontSize: narrow ? 11 : 12,
                     ),
                   ),
                 ),

@@ -17,20 +17,13 @@ extension MyProductExtension on MyProduct {
     }
   }
 
-  String get price {
-    switch (this) {
-      case MyProduct.weekly:
-        return '\$5.99';
-      case MyProduct.monthly:
-        return '\$19.99';
-      case MyProduct.threeMonths:
-        return '\$49.99';
-      case MyProduct.sixMonths:
-        return '\$79.99';
-      case MyProduct.yearly:
-        return '\$99.99';
-    }
-  }
+  String get billingPeriod => switch (this) {
+    MyProduct.weekly => 'P1W',
+    MyProduct.monthly => 'P1M',
+    MyProduct.threeMonths => 'P3M',
+    MyProduct.sixMonths => 'P6M',
+    MyProduct.yearly => 'P1Y',
+  };
 
   String get productId {
     switch (this) {

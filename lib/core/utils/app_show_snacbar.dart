@@ -1,3 +1,4 @@
+import 'package:cdl_pro/core/utils/haptic_service.dart';
 import 'dart:io';
 import 'package:cdl_pro/core/core.dart';
 import 'package:flutter/material.dart';
@@ -9,25 +10,27 @@ class AppShowSnackBar {
     if (Platform.isIOS) {
       showCupertinoDialog(
         context: context,
-        builder: (BuildContext context) => CupertinoAlertDialog(
-          insetAnimationCurve: Curves.easeIn,
-          title: Text("LocaleKeys.attention.tr()"),
-          content: Text(
-            message,
-          ),
-          actions: [
-            CupertinoDialogAction(
-              child: Text(
-                "ОК",
-                style: AppTextStyles.merriweather(10.sp,
-                    // color: AppColors.blueColor
-                    
+        builder:
+            (BuildContext context) => CupertinoAlertDialog(
+              insetAnimationCurve: Curves.easeIn,
+              title: Text("LocaleKeys.attention.tr()"),
+              content: Text(message),
+              actions: [
+                CupertinoDialogAction(
+                  onPressed: HapticService.action(
+                    () => Navigator.of(context).pop(),
+                  ),
+                  child: Text(
+                    "ОК",
+                    style: AppTextStyles.merriweather(
+                      10.sp,
+
+                      // color: AppColors.blueColor
                     ),
-              ),
-              onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(

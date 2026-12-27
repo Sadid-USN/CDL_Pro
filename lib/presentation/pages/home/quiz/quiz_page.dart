@@ -1,19 +1,21 @@
-import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:auto_route/auto_route.dart';
-import 'package:cdl_pro/core/core.dart';
-import 'package:cdl_pro/core/utils/utils.dart';
+import 'package:cdl_pro/core/extensions/chapters_extentions.dart';
+import 'package:cdl_pro/core/themes/study_theme.dart';
+import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
+import 'package:cdl_pro/core/utils/show_confirmation_dialog.dart';
 import 'package:cdl_pro/domain/models/models.dart';
-import 'package:cdl_pro/domain/models/quiz_score.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:cdl_pro/presentation/blocs/cdl_tests_bloc/cdl_tests.dart';
 import 'package:cdl_pro/presentation/blocs/settings_bloc/settings_bloc.dart';
-import 'package:cdl_pro/presentation/pages/home/quiz/widgets/widgets.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:cdl_pro/presentation/blocs/purchase/purchase.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
+import 'widgets/quiz_content.dart';
+import 'widgets/quiz_outcome.dart';
+import 'package:cdl_pro/core/utils/quiz_feedback.dart';
+import 'widgets/next_back_buttons.dart';
 
 @RoutePage()
 class QuizPage extends HookWidget {
@@ -37,8 +39,28 @@ class QuizPage extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<CDLTestsBloc>();
+    final chapter = model.chapters.toMap()[categoryKey];
+    final size = chapter?.freeLimit ?? 0;
+    final freeIds =
+        chapter?.questions.values.take(size).map((q) => q.id).toSet();
+    final paid =
+        freeIds == null || questions.any((q) => !freeIds.contains(q.id));
+    final allowed =
+        !paid || context.select((PurchaseBloc b) => b.state.isPremium);
+    useEffect(() {
+      if (!allowed) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted &&
+              !context.read<PurchaseBloc>().state.isPremium) {
+            context.router.pop();
+          }
+        });
+      }
+      return null;
+    }, [allowed]);
 
     useEffect(() {
+      if (!allowed) return null;
       bloc.add(
         LoadQuizEvent(
           questions,
@@ -48,390 +70,101 @@ class QuizPage extends HookWidget {
         ),
       );
 
+      return () {
+        if (!bloc.isClosed) {
+          bloc.add(const SaveQuizProgressEvent());
+          bloc.add(StopTimerEvent());
+        }
+      };
+    }, [bloc, categoryKey, questions, initialQuestionId, allowed]);
+
+    final lifecycle = useAppLifecycleState();
+    useEffect(() {
+      if (lifecycle == AppLifecycleState.paused && !bloc.isClosed) {
+        bloc.add(const SaveQuizProgressEvent());
+      }
       return null;
-    }, [bloc, categoryKey, questions, initialQuestionId]);
-
-    return _QuizPageContent(
-      model: model,
-      categoryKey: categoryKey,
-      chapterTitle: chapterTitle,
-      questions: questions,
-      startIndex: startIndex,
-    );
-  }
-}
-
-class _QuizPageContent extends StatelessWidget {
-  final String chapterTitle;
-  final List<Question> questions;
-  final int startIndex;
-  final String categoryKey;
-  final TestsDataModel model;
-
-  const _QuizPageContent({
-    required this.chapterTitle,
-    required this.questions,
-    required this.startIndex,
-    required this.categoryKey,
-    required this.model,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<CDLTestsBloc, AbstractCDLTestsState>(
-      builder: (context, state) {
-        return OrientationBuilder(
-          builder: (context, orientation) {
-            return PopScope(
-              canPop: false,
-              onPopInvokedWithResult: (didPop, result) async {
-                if (!didPop) {
-                  // только Для Android показываем диалог при нажатии системной кнопки
-
-                  ExitConfirmationDialog.showAndHandle(context);
-                }
-              },
-              child: Scaffold(
-                appBar: AppBar(
-                  //
-                  title: _buildAppBarTitle(state),
-                  leading: IconButton(
-                    icon: const Icon(Icons.arrow_back_ios),
-                    onPressed:
-                        () => ExitConfirmationDialog.showAndHandle(context),
-                  ),
-                  actions: [const ResetButton()],
-                ),
-                body: _buildBody(state),
-              ),
+    }, [bloc, lifecycle]);
+    if (!allowed) return const SizedBox.shrink();
+    final label =
+        startIndex == 0
+            ? context.tr(LocaleKeys.workOnMistakes)
+            : chapter?.questions.length == questions.length || size == 0
+            ? context.tr(LocaleKeys.allQuestions)
+            : context.tr(
+              LocaleKeys.questionBlock,
+              args: [
+                (((startIndex - 1) ~/ size) + 1).toString().padLeft(2, '0'),
+              ],
             );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildAppBarTitle(AbstractCDLTestsState state) {
-    final cardNumber = ((startIndex - 1) ~/ questions.length) + 1;
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      child: Row(
-        children: [
-          Text(chapterTitle, style: AppTextStyles.merriweatherBold14),
-          Text(
-            ' #$cardNumber',
-            style: AppTextStyles.robotoMonoBold14.copyWith(),
+    void exit() => ExitConfirmationDialog.showAndHandle(context);
+    void close() => context.router.pop();
+    void back() {
+      final state = bloc.state;
+      if (state is QuizLoadedState && state.view == QuizView.review) {
+        bloc.add(
+          ReviewMistakeEvent(
+            state.mistakeIndex == 0 ? null : state.mistakeIndex - 1,
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBody(AbstractCDLTestsState state) {
-    if (state is QuizLoadedState) {
-      return SingleQuestionView(
-        model: model,
-        key: ValueKey(state.currentPage),
-        state: state,
-        chapterTitle: chapterTitle,
-        questions: questions,
-        startIndex: startIndex,
-        categoryKey: categoryKey,
-      );
+        );
+      } else if (state is QuizLoadedState && state.quizCompleted) {
+        close();
+      } else {
+        exit();
+      }
     }
-    return const Center(child: CdlProLoader());
-  }
 
-  // void _goToProfilePage(BuildContext context) {
-  //   navigateToPage(
-  //     context,
-  //     route: const ProfileRoute(), // ← свой auto_route к профилю
-  //     clearStack: true,
-  //   );
-  // }
-}
-
-class SingleQuestionView extends StatelessWidget {
-  final TestsDataModel model;
-  final QuizLoadedState state;
-  final String chapterTitle;
-  final List<Question> questions;
-  final int startIndex;
-  final String categoryKey;
-
-  const SingleQuestionView({
-    super.key,
-    required this.model,
-    required this.state,
-    required this.chapterTitle,
-    required this.questions,
-    required this.startIndex,
-    required this.categoryKey,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (state.allQuestions.isEmpty ||
-        state.currentPage >= state.allQuestions.length) {
-      return const Center(child: CdlProLoader());
-    }
-    final currentQuestion = state.allQuestions[state.currentPage];
-    final questionNumber = state.currentPage + 1;
-    final userAnswer = state.userAnswers[currentQuestion.question];
-    final isAnswered = userAnswer != null;
-    final isCorrect = isAnswered && userAnswer == currentQuestion.correctOption;
-
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: QuestionCard(
-              question: currentQuestion,
-              questionNumber: questionNumber,
-              isAnswered: isAnswered,
-              userAnswer: userAnswer,
-              isCorrect: isCorrect,
-              allQuestions: state.allQuestions,
-              userAnswers: state.userAnswers,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) back();
+      },
+      child: Scaffold(
+        backgroundColor: StudyTheme.of(context).background,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 650),
+              child: BlocConsumer<CDLTestsBloc, AbstractCDLTestsState>(
+                listenWhen:
+                    (previous, current) =>
+                        previous is QuizLoadedState &&
+                        !previous.quizCompleted &&
+                        current is QuizLoadedState &&
+                        current.view == QuizView.result,
+                listener:
+                    (context, state) => QuizFeedback.result(
+                      passed: (state as QuizLoadedState).score.passed,
+                    ),
+                builder: (context, state) {
+                  if (state is! QuizLoadedState || state.allQuestions.isEmpty) {
+                    return const Center(child: CdlProLoader());
+                  }
+                  final section =
+                      state.mistakePractice
+                          ? context.tr(LocaleKeys.quizPracticeMistakes)
+                          : label;
+                  if (state.quizCompleted) {
+                    return QuizOutcome(
+                      state: state,
+                      subtitle: '$chapterTitle · $section',
+                      onClose: close,
+                      onBack: back,
+                      elapsed: bloc.elapsed,
+                    );
+                  }
+                  return QuizContent(
+                    title: chapterTitle,
+                    blockLabel: section,
+                    state: state,
+                    onExit: exit,
+                    actions: NextBackButtons(state: state),
+                  );
+                },
+              ),
             ),
           ),
         ),
-        NextBackButtons(
-          isFirstQuestion: state.currentPage == 0,
-          isLastQuestion: state.canFinish,
-          isAnswered: isAnswered,
-          chapterTitle: chapterTitle,
-          categoryKey: categoryKey,
-          model: model,
-          allQuestions: state.allQuestions,
-          userAnswers: state.userAnswers,
-        ),
-      ],
-    );
-  }
-}
-
-class QuestionCard extends StatelessWidget {
-  final Question question;
-  final int questionNumber;
-  final bool isAnswered;
-  final String? userAnswer;
-  final bool isCorrect;
-  final List<Question> allQuestions;
-  final Map<String, String> userAnswers;
-
-  const QuestionCard({
-    super.key,
-    required this.question,
-    required this.questionNumber,
-    required this.isAnswered,
-    required this.userAnswer,
-    required this.isCorrect,
-    required this.allQuestions,
-    required this.userAnswers,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final score = QuizScore(allQuestions, userAnswers);
-    final correctCount = score.correct;
-    final incorrectCount = score.mistakes.length;
-
-    return BlocBuilder<CDLTestsBloc, AbstractCDLTestsState>(
-      builder: (context, state) {
-        return Padding(
-          padding: EdgeInsets.all(12.r),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [],
-              ),
-              const SizedBox(height: 8),
-
-              ProgressBar(
-                questionNumber: questionNumber,
-                allQuestions: allQuestions.length,
-                incorrectCount: incorrectCount,
-                correctCount: correctCount,
-              ),
-              AuthReminderBanner(),
-
-              SizedBox(height: 8.h),
-              Text(
-                question.question,
-                style: AppTextStyles.merriweather16.copyWith(
-                  color: AppColors.softBlack,
-                ),
-              ),
-              SizedBox(height: 16.h),
-              ...QuestionOptions.buildOptions(
-                context,
-                question,
-                isAnswered,
-                userAnswer,
-                isCorrect,
-              ),
-              if (isAnswered) ...[
-                const SizedBox(height: 16),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        SvgPicture.asset(
-                          AppLogos.explanation,
-                          height: 30.h,
-                          colorFilter: ColorFilter.mode(
-                            AppColors.lightPrimary,
-                            BlendMode.srcIn,
-                          ),
-                        ),
-                        Text(
-                          LocaleKeys.explanation.tr(),
-                          style: AppTextStyles.merriweatherBold14.copyWith(
-                            color:
-                                Theme.of(context).textTheme.titleMedium?.color,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 8.h),
-                    Padding(
-                      padding: EdgeInsets.only(left: 32.w),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            question.description,
-                            style: AppTextStyles.inter14,
-                          ),
-                          SizedBox(height: 12.h),
-                          if (question.images?.isNotEmpty ?? false)
-                            GalleryButton(images: question.images),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class QuestionOptions extends StatelessWidget {
-  final Question question;
-  final bool isAnswered;
-  final String? userAnswer;
-  final bool isCorrect;
-
-  const QuestionOptions({
-    super.key,
-    required this.question,
-    required this.isAnswered,
-    required this.userAnswer,
-    required this.isCorrect,
-  });
-
-  static List<Widget> buildOptions(
-    BuildContext context,
-    Question question,
-    bool isAnswered,
-    String? userAnswer,
-    bool isCorrect,
-  ) {
-    final sortedEntries =
-        question.options.entries.toList()
-          ..sort((a, b) => a.key.compareTo(b.key)); // Сортируем по A,B,C,D
-
-    return sortedEntries.map((entry) {
-      final optionKey = entry.key;
-      final optionText = entry.value;
-      final isSelected = userAnswer == optionKey;
-      final isCorrectOption = optionKey == question.correctOption;
-
-      Color backgroundColor = Colors.white;
-      Color? iconColor;
-
-      if (isAnswered) {
-        if (isCorrectOption) {
-          backgroundColor = AppColors.greenSoft;
-          iconColor = AppColors.simpleGreen;
-        } else if (isSelected) {
-          backgroundColor = AppColors.errorColor.withValues(alpha: 0.4);
-          iconColor = AppColors.errorColor;
-        }
-      }
-
-      return InkWell(
-        borderRadius: BorderRadius.circular(30.r),
-        onTap:
-            !isAnswered
-                ? () => context.read<CDLTestsBloc>().add(
-                  AnswerQuestionEvent(question.question, optionKey),
-                )
-                : null,
-        child: Container(
-          margin: EdgeInsets.only(bottom: 8.h),
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: BorderRadius.circular(30.r),
-          ),
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              Text(
-                '$optionKey •',
-                style: AppTextStyles.merriweatherBold16.copyWith(
-                  color: AppColors.darkBackground,
-                ),
-              ),
-              SizedBox(width: 7.w),
-              Expanded(
-                child: Text(
-                  optionText,
-                  style: AppTextStyles.merriweather12.copyWith(
-                    color: AppColors.darkBackground,
-                  ),
-                ),
-              ),
-              if (isAnswered && (isSelected || isCorrectOption))
-                SvgPicture.asset(
-                  isCorrectOption ? AppLogos.correct : AppLogos.wrong,
-                  height: 16.h,
-                  colorFilter:
-                      iconColor != null
-                          ? ColorFilter.mode(iconColor, BlendMode.srcIn)
-                          : null,
-                ),
-            ],
-          ),
-        ),
-      );
-    }).toList();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: buildOptions(
-        context,
-        question,
-        isAnswered,
-        userAnswer,
-        isCorrect,
       ),
     );
   }

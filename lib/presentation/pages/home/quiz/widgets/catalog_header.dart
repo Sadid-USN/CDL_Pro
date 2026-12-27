@@ -11,7 +11,9 @@ class CatalogHeader extends StatelessWidget {
     required this.title,
     required this.onBack,
     this.onProfile,
+    this.trailing,
   });
+  final Widget? trailing;
   final String title;
   final VoidCallback onBack;
   final VoidCallback? onProfile;
@@ -43,6 +45,7 @@ class CatalogHeader extends StatelessWidget {
               ),
             ),
           ),
+          if (trailing != null) trailing!,
           if (onProfile != null)
             StudyAction(
               label: context.tr(LocaleKeys.profile),

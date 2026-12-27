@@ -6,16 +6,25 @@ import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:cdl_pro/presentation/blocs/question_list_cubit.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 
 import 'question_summary.dart';
 
 enum _Status {
-  answered(LocaleKeys.answeredLabel, "●"),
-  next(LocaleKeys.upNext, "◇"),
-  remaining(LocaleKeys.unansweredLabel, "○");
+  correct(LocaleKeys.answerCorrect, AppLogos.check),
+  incorrect(LocaleKeys.answerIncorrect, AppLogos.close),
+  unopened(LocaleKeys.questionUnopened),
+  remaining(LocaleKeys.unansweredLabel);
 
-  const _Status(this.label, this.marker);
-  final String label, marker;
+  const _Status(this.label, [this.icon]);
+  final String? icon;
+  Color color(StudyTheme colors) => switch (this) {
+    correct => colors.success,
+    incorrect => colors.error,
+    unopened => colors.accent,
+    remaining => colors.muted,
+  };
+  final String label;
 }
 
 class QuestionGrid extends StatelessWidget {
@@ -33,34 +42,50 @@ class QuestionGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = StudyTheme.of(context);
     final next = progress.nextIndex;
-    final muted = TextStyle(inherit: false, color: colors.muted, fontSize: 14);
-    final button = StudyPrimaryButton(
-      title:
-          next == null
-              ? context.tr(LocaleKeys.reviewBlock)
-              : context.tr(
-                LocaleKeys.resumeQuestion,
-                args: ['${block.start + next}'],
-              ),
-      trailing: const StudyIcon(AppLogos.arrowRight, StudyTheme.buttonText),
-      onTap: () => onOpen(next ?? 0),
+    final footer = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const _QuestionLegend(),
+          const SizedBox(height: 12),
+          StudyPrimaryButton(
+            title:
+                next == null
+                    ? context.tr(LocaleKeys.reviewBlock)
+                    : context.tr(
+                      LocaleKeys.resumeQuestion,
+                      args: ['${block.start + next}'],
+                    ),
+            trailing: const StudyIcon(
+              AppLogos.arrowRight,
+              StudyTheme.buttonText,
+            ),
+            onTap: () => onOpen(next ?? 0),
+          ),
+        ],
+      ),
     );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: LayoutBuilder(
         builder: (context, box) {
-          final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+          final scale = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(
+            1.0,
+            double.infinity,
+          );
           final columns = ((box.maxWidth + 8) / (56 * scale)).floor().clamp(
             1,
             5,
           );
-          final pin = box.maxHeight > 210 * scale;
+          final pin =
+              box.maxHeight > 265 * scale && box.maxWidth >= 260 * scale;
           return Column(
             children: [
               Expanded(
                 child: CustomScrollView(
+                  key: PageStorageKey((title, block.number, block.start)),
                   primary: false,
                   slivers: [
                     QuestionSummary(
@@ -71,19 +96,20 @@ class QuestionGrid extends StatelessWidget {
                     SliverGrid.builder(
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: columns,
-                        mainAxisExtent: 48 * scale.clamp(1.0, double.infinity),
-                        crossAxisSpacing: 8,
-                        mainAxisSpacing: 7,
+                        mainAxisExtent: 48 * scale,
+                        crossAxisSpacing: 6,
                       ),
                       itemCount: block.questions.length,
                       itemBuilder: (context, i) {
                         final q = block.questions[i];
-                        final status =
-                            progress.answered.contains(q.id)
-                                ? _Status.answered
-                                : i == next
-                                ? _Status.next
-                                : _Status.remaining;
+                        final status = switch (progress.correctById[q.id]) {
+                          true => _Status.correct,
+                          false => _Status.incorrect,
+                          null =>
+                            progress.opened.contains(q.id)
+                                ? _Status.remaining
+                                : _Status.unopened,
+                        };
                         return _QuestionCell(
                           key: ValueKey(q.id),
                           number: block.start + i,
@@ -92,35 +118,11 @@ class QuestionGrid extends StatelessWidget {
                         );
                       },
                     ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        child: Column(
-                          children: [
-                            Wrap(
-                              spacing: 14,
-                              runSpacing: 6,
-                              children: [
-                                for (final status in _Status.values)
-                                  Text(
-                                    '${status.marker} ${context.tr(status.label)}',
-                                    style: muted.copyWith(fontSize: 12),
-                                  ),
-                              ],
-                            ),
-                            if (!pin) ...[const SizedBox(height: 12), button],
-                          ],
-                        ),
-                      ),
-                    ),
+                    if (!pin) SliverToBoxAdapter(child: footer),
                   ],
                 ),
               ),
-              if (pin)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: button,
-                ),
+              if (pin) footer,
             ],
           );
         },
@@ -129,7 +131,62 @@ class QuestionGrid extends StatelessWidget {
   }
 }
 
-class _QuestionCell extends StatelessWidget {
+class _QuestionLegend extends StatelessWidget {
+  const _QuestionLegend();
+  @override
+  Widget build(BuildContext context) {
+    final colors = StudyTheme.of(context);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 9,
+      runSpacing: 5,
+      children: [
+        for (final status in _Status.values)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (status.icon case final icon?)
+                StudyIcon(icon, status.color(colors), size: 16)
+              else
+                _QuestionDot(status: status),
+              const SizedBox(width: 3),
+              Flexible(
+                child: Text(
+                  context.tr(status.label),
+                  style: TextStyle(
+                    inherit: false,
+                    color: colors.muted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _QuestionDot extends StatelessWidget {
+  const _QuestionDot({required this.status});
+  final _Status status;
+  @override
+  Widget build(BuildContext context) {
+    final color = status.color(StudyTheme.of(context));
+    return Container(
+      width: 7,
+      height: 7,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: status == _Status.unopened ? color : null,
+        border: Border.all(color: color),
+      ),
+    );
+  }
+}
+
+class _QuestionCell extends HookWidget {
   const _QuestionCell({
     super.key,
     required this.number,
@@ -142,44 +199,67 @@ class _QuestionCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = StudyTheme.of(context);
-    final answered = status == _Status.answered;
-    final next = status == _Status.next;
+    final tinted = status != _Status.remaining;
+    final tone = status.color(colors);
+    final pressed = useState(false);
+    final motion = !MediaQuery.disableAnimationsOf(context);
     return StudyAction(
       label: context.tr(status.label),
       onTap: onTap,
-      decoration: BoxDecoration(
-        color: answered ? colors.accent.withValues(alpha: .16) : colors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: next ? colors.accent : colors.outline,
-          width: next ? 2 : 1,
-        ),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Text(
-            '$number',
-            style: TextStyle(
-              inherit: false,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: answered || next ? colors.accent : colors.text,
+      showInk: false,
+      onHighlightChanged: motion ? (value) => pressed.value = value : null,
+      child: AnimatedScale(
+        scale: motion && pressed.value ? .96 : 1,
+        duration: motion ? const Duration(milliseconds: 110) : Duration.zero,
+        curve: Curves.easeOut,
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 3),
+          decoration: BoxDecoration(
+            color:
+                tinted
+                    ? Color.alphaBlend(
+                      tone.withValues(alpha: .13),
+                      colors.surface,
+                    )
+                    : Color.lerp(colors.surface, colors.outline, .26),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: tinted ? tone.withValues(alpha: .32) : colors.outline,
             ),
           ),
-          if (answered)
-            Positioned(
-              top: 5,
-              right: 5,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.accent,
-                  shape: BoxShape.circle,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '$number',
+                    style: TextStyle(
+                      inherit: false,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: tone,
+                    ),
+                  ),
                 ),
-                child: const SizedBox.square(dimension: 5),
               ),
-            ),
-        ],
+              if (status == _Status.unopened)
+                Positioned(
+                  top: 5,
+                  right: 5,
+                  child: _QuestionDot(status: status),
+                )
+              else if (status.icon case final icon?)
+                Positioned(
+                  top: 1,
+                  right: 1,
+                  child: StudyIcon(icon, tone, size: 14),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

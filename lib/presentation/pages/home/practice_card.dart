@@ -12,81 +12,87 @@ class PracticeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = StudyTheme.of(context);
-    return DecoratedBox(
+    return StudyAction(
+      onTap: onStart,
       decoration: colors.panel(radius: 24, gradient: colors.hero),
-      child: LayoutBuilder(
-        builder: (context, limits) {
-          final large =
-              MediaQuery.textScalerOf(context).scale(16) > 21 ||
-              limits.maxWidth < 265;
-          final width = (limits.maxWidth * .44).clamp(0.0, 184.0);
-          return Stack(
-            alignment: Alignment.centerRight,
-            children: [
-              if (!large)
-                Positioned(
-                  right: 2,
-                  top: 12,
-                  bottom: 12,
-                  width: width,
-                  child: SvgPicture.asset(
-                    AppLogos.homeTruck,
-                    fit: BoxFit.contain,
-                    excludeFromSemantics: true,
-                  ),
-                ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  18,
-                  20,
-                  large ? 18 : width + 4,
-                  20,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.tr(LocaleKeys.homePractice).toUpperCase(),
-                      style: TextStyle(
-                        inherit: false,
-                        color: colors.accent,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: .8,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      context.tr(LocaleKeys.homeTitle),
-                      style: TextStyle(
-                        inherit: false,
-                        color: colors.text,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 30,
-                        height: 1.1,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      context.tr(LocaleKeys.homeHint),
-                      style: TextStyle(
-                        inherit: false,
-                        color: colors.muted,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    StudyPrimaryButton(
-                      title: context.tr(LocaleKeys.homeStart),
-                      onTap: onStart,
-                    ),
-                  ],
-                ),
+      child: TruckBannerContent(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.tr(LocaleKeys.homePractice).toUpperCase(),
+              style: TextStyle(
+                inherit: false,
+                color: colors.accent,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .8,
               ),
-            ],
-          );
-        },
+            ),
+            const SizedBox(height: 10),
+            Text(
+              context.tr(LocaleKeys.homeTitle),
+              style: TextStyle(
+                inherit: false,
+                color: colors.text,
+                fontWeight: FontWeight.w800,
+                fontSize: 30,
+                height: 1.1,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              context.tr(LocaleKeys.homeHint),
+              style: TextStyle(
+                inherit: false,
+                color: colors.muted,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              decoration: StudyPrimaryLabel.decoration,
+              child: StudyPrimaryLabel(title: context.tr(LocaleKeys.homeStart)),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+class TruckBannerContent extends StatelessWidget {
+  const TruckBannerContent({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, limits) {
+      final large =
+          MediaQuery.textScalerOf(context).scale(16) > 21 ||
+          limits.maxWidth < 265;
+      final width = (limits.maxWidth * .44).clamp(0.0, 184.0);
+      return Stack(
+        alignment: Alignment.centerRight,
+        children: [
+          if (!large)
+            Positioned(
+              right: 2,
+              top: 12,
+              bottom: 12,
+              width: width,
+              child: SvgPicture.asset(
+                AppLogos.homeTruck,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+              ),
+            ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(18, 20, large ? 18 : width + 4, 20),
+            child: child,
+          ),
+        ],
+      );
+    },
+  );
 }

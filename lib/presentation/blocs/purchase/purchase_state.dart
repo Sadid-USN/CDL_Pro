@@ -29,6 +29,6 @@ class PurchaseFailure extends PurchaseState {
   List<Object?> get props => [message, isPremium];
 }
 
-class PurchaseRestored extends PurchaseState {
-  const PurchaseRestored() : super(isPremium: true);
+class EmptyRestore extends PurchaseInitial {
+  const EmptyRestore();
 }

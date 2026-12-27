@@ -3,68 +3,76 @@
     {
       "chapter_id": 1,
       "chapter_title": {
-        "ru": "ТЕСТ ВОЗДУШНОГО ТОРМОЗА",
+        "ru": "Проверка пневматических тормозов",
         "en": "AIR BRAKE TEST",
-        "uk": "ВИПРОБУВАННЯ ПНЕВМАТИЧНИХ ГАЛЬМ",
-        "es": "PRUEBA DE FRENOS DE AIRE",
+        "uk": "Перевірка пневматичних гальм",
+        "es": "Prueba de frenos de aire",
         "pronunciation": "EIR BREYK TEST"
       },
       "steps": [
         {
-          "ru": "Сэр я ставлю упор под колесо\nПроверил упор из бок.зеркала\nРемень безопасности\nЗапустить двигатель\nНакачать воздух 120–140 (показываем пальцем на панель приборов)",
-          "en": "Sir, wheel chock please\nCheck wheels\nSeat belt\nStart engine\nBuild air pressure 120–140 PSI (point to the dashboard)",
-          "uk": "Вішак, будь ласка\nПеревірив вішак через бічне дзеркало\nРемінь безпеки\nЗапустити двигун\nНакачати повітря 120–140 (показуємо пальцем на панель приладів)",
-          "es": "Señor, calzo para ruedas por favor\nVerificar ruedas\nCinturón de seguridad\nArrancar motor\nGenerar presión de aire 120–140 PSI (señalar el tablero)",
-          "pronunciation": "SER, VILCHOK PLIZ\nCHEK, VILS\nSID BELT\nSTART ENJIN\nBILD EIR PRESHER 120-140 P.S.I"
+          "scene": "chocks",
+          "en": "I secure the tractor and trailer on level ground, set the parking brakes, shift to neutral and chock the wheels. I buckle up and start the engine. I check both air gauges and report the actual pressure when the governor cuts out. Typically 120 to 140 PSI. I follow the manufacturer’s specifications.",
+          "ru": "На ровной площадке включаю стояночные тормоза тягача и прицепа, ставлю коробку в нейтраль и подкладываю упоры под колёса. Пристёгиваюсь и запускаю двигатель. Слежу за обоими манометрами и называю фактическое давление, при котором регулятор отключает подачу воздуха. Обычно это от 120 до 140 PSI. Сверяюсь со спецификацией производителя.",
+          "uk": "На рівному майданчику вмикаю стоянкові гальма тягача й причепа, ставлю коробку в нейтральне положення та підкладаю упори під колеса. Пристібаюся й запускаю двигун. Стежу за обома манометрами й називаю фактичний тиск, за якого регулятор припиняє подачу повітря. Зазвичай це від 120 до 140 PSI. Керуюся вимогами виробника.",
+          "es": "En terreno plano, aplico los frenos de estacionamiento del tractor y del remolque, pongo la transmisión en neutro y calzo las ruedas. Me abrocho el cinturón y arranco el motor. Observo ambos manómetros e indico la presión real a la que el regulador corta el suministro de aire. Normalmente es de 120 a 140 PSI. Sigo las especificaciones del fabricante.",
+          "pronunciation": "AI SI-KYUR THE TRAK-TER AND TREY-LER ON LEV-EL GRAUND, SET THE PAR-KING BREYKS, SHIFT TU NU-TRAL AND CHOK THE WILZ. AI BA-KEL AP AND START THE EN-JIN. AI CHEK BOTH EIR GEY-JIZ AND RI-PORT THE AK-CHU-AL PRE-SHER WEN THE GA-VER-NER KATS AUT. TI-PI-KLI WAN HAN-DRED TWEN-TI TU WAN HAN-DRED FOR-TI PI ES AI. AI FA-LOU THE MAN-YU-FAK-CHER-ERZ SPE-SI-FI-KEY-SHENZ."
         },
         {
-          "ru": "Полный\nВыключить двигатель\nЗажигание\nЖёлтый и красный\nНажать и держать тормоз",
-          "en": "The actual 130 PSI\nTurn off engine\nTurn key on position\nPush brake buttons\nPush brake pedal, hold 1 minute",
-          "uk": "Повний\nВимкнути двигун\nЗапалювання\nЖовта і червона\nНатиснути і тримати гальмо",
-          "es": "Presión actual 130 PSI\nApagar motor\nEncendido en posición\nPresionar botones de freno (amarillo и rojo)\nPresionar pedal de freno, mantener 1 minuto",
-          "pronunciation": "ZE EKSHL 130 p.s.i\nTURN OFF ENJIN\nTURN KIY ON POZISHEN\nPUSH BREYK BATTONS\nPUSH BREYK PEDAL, HOLD 1 minut"
+          "scene": "leak",
+          "en": "I shut off the engine, turn the key back on and release both parking brakes with the wheels chocked. I press the brake pedal fully. Once the gauges stabilize, I hold for one minute and report the loss. For this combination with air brakes on both units, the limit is 4 PSI in one minute.",
+          "ru": "Глушу двигатель, снова включаю зажигание и при установленных упорах отпускаю оба стояночных тормоза. Полностью нажимаю педаль тормоза. Когда показания стабилизируются, удерживаю педаль одну минуту и называю потерю давления. Для тягача с прицепом, у которых оба звена оснащены пневмотормозами, допустимо не более 4 PSI за минуту.",
+          "uk": "Глушу двигун, знову вмикаю запалювання та за встановлених упорів відпускаю обидва стоянкові гальма. Повністю натискаю педаль гальма. Коли показники стабілізуються, утримую педаль одну хвилину й називаю втрату тиску. Для тягача з причепом, коли обидві ланки мають пневматичні гальма, допускається не більше ніж 4 PSI за хвилину.",
+          "es": "Apago el motor, vuelvo a conectar el encendido y, con las ruedas calzadas, suelto ambos frenos de estacionamiento. Piso el freno a fondo. Cuando se estabilizan los manómetros, mantengo el pedal pisado un minuto e indico la pérdida. Para este conjunto con frenos de aire en ambas unidades, el límite es de 4 PSI en un minuto.",
+          "pronunciation": "AI SHAT OF THE EN-JIN, TERN THE KI BAK ON AND RI-LIS BOTH PAR-KING BREYKS WITH THE WILZ CHOKT. AI PRES THE BREYK PE-DAL FU-LI. WANS THE GEY-JIZ STEY-BI-LAIZ, AI HOULD FOR WAN MI-NIT AND RI-PORT THE LOS. FOR THIS KOM-BI-NEY-SHEN WITH EIR BREYKS ON BOTH YU-NITS, THE LI-MIT IZ FOR PI ES AI IN WAN MI-NIT."
         },
         {
-          "ru": "Потеря ≤ 4 PSI (произносим не убирая ногу с педали и не забываем указать пальцем на панель)\nНажимать тормоз (один раз)\nСигнал до 55 PSI (это нужно сказать до того как загорят зуммера и не забываем указать пальцем на прибор)\nВыбивает тормоза\nЗапустить двигатель",
-          "en": "Air drops no more than 4 PSI (say without removing foot from pedal and point to dashboard)\nStart pumping brake pedal (once)\nBefore 55 PSI buzzer on (say before buzzer activates and point to gauge)\nBetween 45–20 PSI parking brake pops out\nStart engine",
-          "uk": "Втрата ≤ 4 PSI (говоримо, не знімаючи ноги з педалі та показуємо на панель)\nНатискати гальмо (один раз)\nСигнал до 55 PSI (це потрібно сказати до того як загоряться зумери і показати на прилад)\nВибиває гальма\nЗапустити двигун",
-          "es": "Pérdida de aire no más de 4 PSI (decir sin quitar el pie del pedal y señalar el tablero)\nBombear pedal de freno (una vez)\nAntes de 55 PSI suena alarma (decir antes de que active y señalar el indicador)\nEntre 45-20 PSI se activa freno de estacionamiento\nArrancar motor",
-          "pronunciation": "EIR DROPS NO MORZEN 4 p.s.i\nSTART PAMPING BREYK PEDAL\nBIFOR 55 p.s.i BAZER ON\nBITVIN 45-20 p.s.i PARKING BREYK PAP AUT\nSTART ENJIN"
+          "scene": "warning",
+          "en": "With the engine off and the ignition on, I repeatedly press and release the brake pedal. I watch both gauges and report the pressure when the low air warning comes on. I check that the warning activates before the pressure drops below the required threshold.",
+          "ru": "Двигатель выключен, зажигание включено. Несколько раз нажимаю и отпускаю педаль тормоза. Слежу за обоими манометрами и называю давление в момент срабатывания сигнала низкого давления воздуха. Проверяю, что сигнал сработал до того, как давление упало ниже установленного порога.",
+          "uk": "Двигун вимкнений, запалювання ввімкнене. Кілька разів натискаю та відпускаю педаль гальма. Стежу за обома манометрами й називаю тиск у момент спрацювання сигналу низького тиску повітря. Перевіряю, чи спрацював сигнал до того, як тиск упав нижче встановленого порога.",
+          "es": "Con el motor apagado y el contacto puesto, piso y suelto el pedal de freno repetidamente. Observo ambos manómetros e indico la presión a la que se activa la alerta de baja presión de aire. Compruebo que la alerta se active antes de que la presión caiga por debajo del límite establecido.",
+          "pronunciation": "WITH THE EN-JIN OF AND THE IG-NI-SHEN ON, AI RI-PI-TID-LI PRES AND RI-LIS THE BREYK PE-DAL. AI WACH BOTH GEY-JIZ AND RI-PORT THE PRE-SHER WEN THE LOU EIR WOR-NING KAMZ ON. AI CHEK THAT THE WOR-NING AK-TI-VEYTS BI-FOR THE PRE-SHER DROPS BI-LOU THE RI-KWAI-ERD THRESH-HOULD."
         },
         {
-          "ru": "Накачать воздух 120–140 (показываем пальцем на панель приборов)\nСигнал отключается\nПолный\nУбрать упор\nЗастегнуть обратно",
-          "en": "Build air pressure 120–140 PSI (point to the dashboard)\n55 PSI buzzer off\nThe actual 130 PSI\nSir, I remove wheel chock\nSeat belt",
-          "uk": "Накачати повітря 120–140 (показуємо пальцем на панель приладів)\nСигнал вимикається\nПовний\nПрибрати вішак\nЗастебнути назад",
-          "es": "Generar presión de aire 120–140 PSI (señalar el tablero)\nAlarma se apaga a 55 PSI\nPresión actual 130 PSI\nSeñor, retiro el calzo de rueda\nAbrochar cinturón de nuevo",
-          "pronunciation": "BILD EIR PRESHER 120-140 p.s.i\n55 p.s.i BAZER OF\nZE EKSHEL 130 p.s.i\nSER, AY REMUV VILCHOK\nSID BELT"
+          "scene": "valves",
+          "en": "I keep pressing and releasing the brake pedal. I report the pressure at which each valve pops out and check the sequence against the manufacturer’s specifications. If the controls are not designed to pop out, I listen for air to discharge. On a dual air system, I explain how the backup circuit works.",
+          "ru": "Продолжаю нажимать и отпускать педаль тормоза. Называю давление, при котором выходит кнопка каждого клапана, и сверяю порядок срабатывания с требованиями производителя. Если кнопки по конструкции не выходят, прислушиваюсь к звуку сброса воздуха. В двухконтурной системе объясняю, как работает резервный контур.",
+          "uk": "Продовжую натискати й відпускати педаль гальма. Називаю тиск, за якого виходить кнопка кожного клапана, і звіряю послідовність спрацювання з вимогами виробника. Якщо кнопки за конструкцією не виходять, прислухаюся до звуку скидання повітря. У двоконтурній системі пояснюю, як працює резервний контур.",
+          "es": "Sigo pisando y soltando el pedal de freno. Indico la presión a la que sale el botón de cada válvula y compruebo que la secuencia coincida con las especificaciones del fabricante. Si por diseño los botones no salen, escucho la descarga de aire. En un sistema de aire de doble circuito, explico cómo funciona el circuito de respaldo.",
+          "pronunciation": "AI KIP PRE-SING AND RI-LI-SING THE BREYK PE-DAL. AI RI-PORT THE PRE-SHER AT WICH ICH VALV POPS AUT AND CHEK THE SI-KWENS A-GENST THE MAN-YU-FAK-CHER-ERZ SPE-SI-FI-KEY-SHENZ. IF THE KEN-TROLZ AR NOT DI-ZAIND TU POP AUT, AI LI-SEN FOR EIR TU DIS-CHARJ. ON A DU-AL EIR SIS-TEM, AI IK-SPLEYN HAU THE BAK-AP SER-KIT WERKS."
         },
         {
-          "ru": "Скорость в D\nЖёлтый брейк паркинг\nДвигаться медленно\nПрицеп не движется\nПотянуть жёлтую кнопку",
-          "en": "Truck in gear (D)\nPush yellow button\nMove slow\nTrailer not move\nPull yellow button",
-          "uk": "Швидкість у D\nЖовта кнопка паркінгу\nРухатися повільно\nПричіп не рухається\nПотягнути жовту кнопку",
-          "es": "Camión en marcha (D)\nPresionar botón amarillo\nMoverse lentamente\nRemolque no se mueve\nJalar botón amarillo",
-          "pronunciation": "TRAK IN GIR(D)\nPUSH YELLOW BATON\nMUV SLOV\nTRELER NOT MUV\nPULL YELLOW BATON"
+          "scene": "rebuild",
+          "en": "With the parking brakes set and transmission in neutral, I restart the engine. I verify the warning clears and both systems reach governor cutout. If any check fails, I do not drive. With the vehicle secured, I remove the chocks, return to the cab and buckle up.",
+          "ru": "Стояночные тормоза включены, коробка в нейтрали. Запускаю двигатель. Проверяю, что сигнал погас и оба контура набрали давление до отключения подачи воздуха регулятором. Если какая-либо проверка не пройдена, не еду. Убедившись, что машина зафиксирована, убираю упоры, возвращаюсь в кабину и пристёгиваюсь.",
+          "uk": "Стоянкові гальма ввімкнені, коробка в нейтральному положенні. Запускаю двигун. Перевіряю, що сигнал згас і обидва контури набрали тиск до припинення подачі повітря регулятором. Якщо будь-яку перевірку не пройдено, не їду. Переконавшись, що машину зафіксовано, прибираю упори, повертаюся до кабіни та пристібаюся.",
+          "es": "Con los frenos de estacionamiento aplicados y la transmisión en neutro, arranco el motor. Verifico que se apague la alerta y que ambos circuitos alcancen la presión de corte del regulador. Si falla alguna prueba, no conduzco. Con el vehículo inmovilizado, retiro los calzos, vuelvo a la cabina y me abrocho el cinturón.",
+          "pronunciation": "WITH THE PAR-KING BREYKS SET AND TRANZ-MI-SHEN IN NU-TRAL, AI RI-START THE EN-JIN. AI VE-RI-FAI THE WOR-NING KLIRZ AND BOTH SIS-TEMZ RICH GA-VER-NER KAT-AUT. IF E-NI CHEK FEYLZ, AI DU NOT DRAIV. WITH THE VI-I-KEL SI-KYURD, AI RI-MUV THE CHOKS, RI-TERN TU THE KAB AND BA-KEL AP."
         },
         {
-          "ru": "Скорость в нейтралке\nСкорость в D\nНажать красную кнопку\nДвигаться медленно\nГрузовик не движется",
-          "en": "Truck neutral position\nTruck in gear (D)\nPush red button\nMove slow\nTruck not move",
-          "uk": "Швидкість у нейтральній\nШвидкість у D\nНатиснути червону кнопку\nРухатися повільно\nВантажівка не рухається",
-          "es": "Camión en neutral\nCamión en marcha (D)\nPresionar botón rojo\nMoverse lentamente\nCamión no se mueve",
-          "pronunciation": "TRAK NEYTRAL POZISHEN\nTRAK IN GIR(D)\nPUSH RED BATON\nMUV SLOV\nTRAK NOT MUV"
+          "scene": "tractor",
+          "en": "I check that the area is clear. With the foot brake applied, I keep the tractor parking brake set and release the trailer brakes. I select a low forward gear, release the pedal and gently tug forward. The tractor parking brake should hold. I press the pedal again and shift to neutral.",
+          "ru": "Проверяю, что путь свободен. Удерживая педаль тормоза, оставляю стояночный тормоз тягача включённым и отпускаю тормоза прицепа. Включаю низкую передачу переднего хода, отпускаю педаль и осторожно пробую тронуться. Стояночный тормоз тягача должен удерживать автопоезд. Снова нажимаю педаль и включаю нейтраль.",
+          "uk": "Перевіряю, чи шлях вільний. Утримуючи педаль гальма, залишаю стоянкове гальмо тягача ввімкненим і відпускаю гальма причепа. Вмикаю низьку передачу переднього ходу, відпускаю педаль і обережно пробую рушити. Стоянкове гальмо тягача має втримати автопоїзд. Знову натискаю педаль і вмикаю нейтраль.",
+          "es": "Compruebo que el área esté despejada. Con el pedal de freno pisado, mantengo aplicado el freno de estacionamiento del tractor y suelto los frenos del remolque. Selecciono una marcha baja hacia adelante, suelto el pedal e intento avanzar suavemente. El freno del tractor debe mantener inmóvil el conjunto. Vuelvo a pisar el freno y paso a neutro.",
+          "pronunciation": "AI CHEK THAT THE E-RI-A IZ KLIR. WITH THE FUT BREYK A-PLAID, AI KIP THE TRAK-TER PAR-KING BREYK SET AND RI-LIS THE TREY-LER BREYKS. AI SI-LEKT A LOU FOR-WERD GIR, RI-LIS THE PE-DAL AND JENT-LI TAG FOR-WERD. THE TRAK-TER PAR-KING BREYK SHUD HOULD. AI PRES THE PE-DAL A-GEN AND SHIFT TU NU-TRAL."
         },
         {
-          "ru": "Потянуть красную кнопку\nСкорость в нейтралке\nСкорость в D\nНажать тормозные кнопки\nДвигаться медленно",
-          "en": "Pull red button\nTruck neutral position\nTruck in gear (D)\nPush brake buttons\nMove slow",
-          "uk": "Потягнути червону кнопку\nШвидкість у нейтральній\nШвидкість у D\nНатиснути гальмівні кнопки\nРухатися повільно",
-          "es": "Jalar botón rojo\nCamión en neutral\nCamión en marcha (D)\nPresionar botones de freno\nMoverse lentamente",
-          "pronunciation": "PUL RED BATON\nTRAK NEYTRAL POZISHEN\nTRAK IN GIR(D)\nPUSH BREYK BATONS\nMUV SLOV"
+          "scene": "trailer",
+          "en": "With the foot brake applied, I set the trailer parking brake and release the tractor parking brake. I check for clearance, select a low forward gear, release the pedal and gently tug forward. The trailer brakes should hold. I press the pedal again and shift to neutral.",
+          "ru": "Удерживая педаль тормоза, включаю стояночный тормоз прицепа и отпускаю стояночный тормоз тягача. Проверяю, что путь свободен, включаю низкую передачу переднего хода, отпускаю педаль и осторожно пробую тронуться. Тормоза прицепа должны удерживать автопоезд. Снова нажимаю педаль и включаю нейтраль.",
+          "uk": "Утримуючи педаль гальма, вмикаю стоянкове гальмо причепа й відпускаю стоянкове гальмо тягача. Перевіряю, чи шлях вільний, вмикаю низьку передачу переднього ходу, відпускаю педаль і обережно пробую рушити. Гальма причепа мають втримати автопоїзд. Знову натискаю педаль і вмикаю нейтраль.",
+          "es": "Con el pedal de freno pisado, aplico el freno de estacionamiento del remolque y suelto el del tractor. Compruebo que el área esté despejada, selecciono una marcha baja hacia adelante, suelto el pedal e intento avanzar suavemente. Los frenos del remolque deben mantener inmóvil el conjunto. Vuelvo a pisar el freno y paso a neutro.",
+          "pronunciation": "WITH THE FUT BREYK A-PLAID, AI SET THE TREY-LER PAR-KING BREYK AND RI-LIS THE TRAK-TER PAR-KING BREYK. AI CHEK FOR KLIR-ENS, SI-LEKT A LOU FOR-WERD GIR, RI-LIS THE PE-DAL AND JENT-LI TAG FOR-WERD. THE TREY-LER BREYKS SHUD HOULD. AI PRES THE PE-DAL A-GEN AND SHIFT TU NU-TRAL."
         },
         {
-          "ru": "Нажать тормоз мягко\nНе тянет влево/вправо\nПотянуть кнопки тормоза\nСкорость в нейтралке",
-          "en": "Push brake pedal gently\nTruck not move left & right\nPull brake buttons\nTruck neutral position",
-          "uk": "Натиснути гальмо м'яко\nНе тягне вліво/вправо\nПотягнути кнопки гальма\nШвидкість у нейтральній",
-          "es": "Presionar pedal de freno suavemente\nCamión no se mueve izquierda/derecha\nJalar botones de freno\nCamión en neutral",
-          "pronunciation": "PUSH BREYK PEDAL JENTLI\nTRAK NOT MUV LEFT & RAYT\nPUL BREK BATONS\nTRAK NEYTRAL POZISHEN"
+          "scene": "service",
+          "en": "I check for normal air pressure and a clear path. With my foot on the brake, I release both parking brakes and select a forward gear. I move straight ahead at 5 miles per hour, apply the service brake and stop completely. I check for pulling to either side or a delayed stop. I set the parking brakes and shift to neutral.",
+          "ru": "Проверяю, что давление в норме и путь свободен. Удерживая педаль, отпускаю оба стояночных тормоза и включаю переднюю передачу. Еду прямо со скоростью 5 миль в час и нажимаю педаль рабочего тормоза до полной остановки. Проверяю, нет ли увода в сторону или задержки торможения. Включаю стояночные тормоза и ставлю коробку в нейтраль.",
+          "uk": "Перевіряю, чи тиск у нормі та чи шлях вільний. Утримуючи педаль, відпускаю обидва стоянкові гальма й вмикаю передачу переднього ходу. Їду прямо зі швидкістю 5 миль за годину й натискаю педаль робочого гальма до повної зупинки. Перевіряю, чи немає відхилення вбік або затримки гальмування. Вмикаю стоянкові гальма й ставлю коробку в нейтральне положення.",
+          "es": "Verifico que la presión sea normal y que el camino esté despejado. Con el pie en el freno, suelto ambos frenos de estacionamiento y selecciono una marcha hacia adelante. Avanzo en línea recta a 5 millas por hora, aplico el freno de servicio y me detengo por completo. Compruebo si el vehículo se desvía hacia algún lado o tarda en detenerse. Aplico los frenos de estacionamiento y paso a neutro.",
+          "pronunciation": "AI CHEK FOR NOR-MAL EIR PRE-SHER AND A KLIR PATH. WITH MAI FUT ON THE BREYK, AI RI-LIS BOTH PAR-KING BREYKS AND SI-LEKT A FOR-WERD GIR. AI MUV STREYT A-HED AT FAIV MAILZ PER AU-ER, A-PLAI THE SER-VIS BREYK AND STOP KOM-PLIT-LI. AI CHEK FOR PU-LING TU I-THER SAID OR A DI-LEYD STOP. AI SET THE PAR-KING BREYKS AND SHIFT TU NU-TRAL."
         }
       ]
     },

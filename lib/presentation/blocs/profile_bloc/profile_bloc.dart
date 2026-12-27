@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:cdl_pro/core/errors/error.dart';
 import 'package:cdl_pro/core/utils/diagnostics.dart';
 import 'package:cdl_pro/core/utils/secure_storage_service.dart';
@@ -8,7 +7,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'profile_state.dart';
 import 'provie_event.dart';
 
@@ -43,12 +41,12 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
     on<InitializeProfile>(_initializeProfile);
     on<UpdateProfile>(_updateProfile);
     on<SignUpWithEmailAndPassword>(_signUpWithEmailAndPassword);
-    on<SignInWithGoogle>(_signInWithGoogle);
-    on<SignInWithAppleEvent>(_signInWithApple);
+    on<SignInWithGoogle>((_, emit) => _socialSignIn(emit, apple: false));
+    on<SignInWithAppleEvent>((_, emit) => _socialSignIn(emit, apple: true));
     on<SignOut>(_signOut);
     on<DeleteAccount>(_deleteAccount);
     on<RememberMeChanged>(_onRememberMeChanged);
-    on<TogglePasswordVisibility>(_togglePasswordVisibility);
+    on<RequestPasswordReset>(_requestPasswordReset);
     on<ResetAuthError>(_resetAuthError);
 
     if (initializeOnCreate) {
@@ -63,11 +61,35 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
     emit(state.copyWith(clearError: true));
   }
 
-  Future<void> _togglePasswordVisibility(
-    TogglePasswordVisibility event,
+  Future<void> _requestPasswordReset(
+    RequestPasswordReset event,
     Emitter<ProfileState> emit,
   ) async {
-    emit(state.copyWith(obscurePassword: !state.obscurePassword));
+    if (state.isLoading || state.signedInUser != null) return;
+    emit(state.copyWith(isLoading: true, clearError: true));
+    try {
+      await _auth.sendPasswordResetEmail(email: event.email.trim());
+    } on FirebaseAuthException catch (error) {
+      if (error.code != 'user-not-found') {
+        emit(
+          state.copyWith(
+            isLoading: false,
+            errorMessage: FirebaseErrorHandler.fromCode(error.code),
+          ),
+        );
+        return;
+      }
+    } catch (error) {
+      reportFailure('Request password reset', error);
+      emit(
+        state.copyWith(
+          isLoading: false,
+          errorMessage: FirebaseAuthErrorType.unknown,
+        ),
+      );
+      return;
+    }
+    emit(state.copyWith(isLoading: false, resetSent: true));
   }
 
   // ───────── геттеры ─────────
@@ -161,6 +183,7 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
     SignInWithEmailAndPassword event,
     Emitter<ProfileState> emit,
   ) async {
+    if (state.isLoading || state.signedInUser != null) return;
     emit(state.copyWith(isLoading: true, clearError: true));
 
     try {
@@ -199,6 +222,7 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
     SignUpWithEmailAndPassword event,
     Emitter<ProfileState> emit,
   ) async {
+    if (state.isLoading || state.signedInUser != null) return;
     emit(state.copyWith(isLoading: true, clearError: true));
 
     try {
@@ -207,13 +231,19 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
         password: event.password,
       );
 
-      await firebaseStore.collection('users').doc(cred.user?.uid).set({
+      final user = cred.user!;
+      await user.updateDisplayName(event.name.trim());
+      await firebaseStore.collection('users').doc(user.uid).set({
         'email': event.email,
+        'displayName': event.name.trim(),
         'createdAt': FieldValue.serverTimestamp(),
       });
-
       emit(
-        state.copyWith(user: cred.user, isLoading: false, errorMessage: null),
+        state.copyWith(
+          user: _auth.currentUser ?? user,
+          isLoading: false,
+          clearError: true,
+        ),
       );
     } on FirebaseAuthException catch (e) {
       emit(
@@ -232,199 +262,84 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
     }
   }
 
-  Future<void> _signInWithGoogle(
-    SignInWithGoogle event,
-    Emitter<ProfileState> emit,
-  ) async {
-    emit(state.copyWith(isLoading: true, clearError: true));
+  Future<void>? _googleInitialization;
 
+  Future<UserCredential> _googleCredential() async {
+    final google = GoogleSignIn.instance;
     try {
-      final googleSignIn = GoogleSignIn.instance;
-      await googleSignIn.initialize();
-
-      late final GoogleSignInAccount googleUser;
-      try {
-        googleUser = await googleSignIn.authenticate();
-      } on Exception catch (e) {
-        reportFailure('Google authentication', e);
-        emit(state.copyWith(isLoading: false));
-        return;
-      }
-
-      final idToken = googleUser.authentication.idToken;
-      if (idToken == null) {
-        emit(state.copyWith(isLoading: false));
-        return;
-      }
-
-      final credential = GoogleAuthProvider.credential(idToken: idToken);
-      final userCredential = await _auth.signInWithCredential(credential);
-
-      // При первом входе создаём документ
-      if (userCredential.additionalUserInfo?.isNewUser ?? false) {
-        await firebaseStore
-            .collection('users')
-            .doc(userCredential.user?.uid)
-            .set({
-              'email': userCredential.user?.email,
-              'createdAt': FieldValue.serverTimestamp(),
-            });
-      }
-
-      emit(
-        state.copyWith(
-          user: userCredential.user,
-          isLoading: false,
-          errorMessage: null,
-        ),
-      );
-
-      add(UpdateProfile(userCredential.user));
-    } on FirebaseAuthException catch (e) {
-      emit(
-        state.copyWith(
-          isLoading: false,
-          errorMessage: FirebaseErrorHandler.fromCode(e.code),
-        ),
-      );
-    } catch (e) {
-      reportFailure('Google sign-in', e);
-      emit(
-        state.copyWith(
-          isLoading: false,
-          errorMessage: FirebaseAuthErrorType.unknown,
-        ),
-      );
+      await (_googleInitialization ??= google.initialize());
+    } catch (_) {
+      _googleInitialization = null;
+      rethrow;
     }
+    final account = await google.authenticate();
+    final token = account.authentication.idToken;
+    if (token == null) throw StateError('Google ID token unavailable');
+    return _auth.signInWithCredential(
+      GoogleAuthProvider.credential(idToken: token),
+    );
   }
 
-  Future<void> _signInWithApple(
-    SignInWithAppleEvent event,
-    Emitter<ProfileState> emit,
-  ) async {
-    emit(state.copyWith(isLoading: true, clearError: true, lastEvent: event));
-
+  Future<void> _socialSignIn(
+    Emitter<ProfileState> emit, {
+    required bool apple,
+  }) async {
+    if (state.isLoading || state.signedInUser != null) return;
+    emit(state.copyWith(isLoading: true, clearError: true));
     try {
-      // Проверка платформы
-      if (!Platform.isIOS) {
-        emit(
-          state.copyWith(
-            isLoading: false,
-            errorMessage: FirebaseAuthErrorType.unknown,
-          ),
-        );
-        return;
-      }
-
-      // Получение учетных данных Apple
-      final appleCredential = await SignInWithApple.getAppleIDCredential(
-        scopes: [
-          AppleIDAuthorizationScopes.email,
-          AppleIDAuthorizationScopes.fullName,
-        ],
-      );
-
-      // Проверка токена
-      if (appleCredential.identityToken == null) {
-        emit(
-          state.copyWith(
-            isLoading: false,
-            errorMessage: FirebaseAuthErrorType.userNotFound,
-          ),
-        );
-        return;
-      }
-
-      // Создание учетных данных Firebase
-      final oauthCredential = OAuthProvider("apple.com").credential(
-        idToken: appleCredential.identityToken,
-        accessToken: appleCredential.authorizationCode,
-      );
-
-      // Аутентификация в Firebase
-      final userCred = await _auth.signInWithCredential(oauthCredential);
-      final user = userCred.user;
-
-      if (user == null) {
-        emit(
-          state.copyWith(
-            isLoading: false,
-            errorMessage: FirebaseAuthErrorType.userNotFound,
-          ),
-        );
-        return;
-      }
-
-      // Обработка нового пользователя
-      if (userCred.additionalUserInfo?.isNewUser ?? false) {
-        final email = appleCredential.email ?? user.email;
-        final displayName =
-            appleCredential.givenName != null
-                ? '${appleCredential.givenName} ${appleCredential.familyName ?? ''}'
-                    .trim()
-                : null;
-
-        // Сохранение данных пользователя
-        final userData = {
-          'email': email,
-          'emailVerified': true,
-          'isEmailHidden': appleCredential.email == null,
-          'authProvider': 'apple.com',
+      final credential =
+          apple
+              ? await _auth.signInWithProvider(
+                AppleAuthProvider()
+                  ..addScope('email')
+                  ..addScope('name'),
+              )
+              : await _googleCredential();
+      final user = credential.user!;
+      if (credential.additionalUserInfo?.isNewUser == true) {
+        await firebaseStore.collection('users').doc(user.uid).set({
+          'email': user.email,
+          if (user.displayName != null) 'displayName': user.displayName,
           'createdAt': FieldValue.serverTimestamp(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        };
-
-        if (displayName != null) {
-          userData['displayName'] = displayName;
-          await user.updateDisplayName(displayName);
-        }
-
-        await firebaseStore
-            .collection('users')
-            .doc(user.uid)
-            .set(userData, SetOptions(merge: true));
+          if (apple) ...{
+            'emailVerified': user.emailVerified,
+            'isEmailHidden':
+                user.email?.contains('privaterelay.appleid.com') ?? false,
+            'authProvider': 'apple.com',
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+        }, SetOptions(merge: true));
       }
-
-      // Успешное завершение
+      emit(state.copyWith(user: user, isLoading: false, clearError: true));
+    } on GoogleSignInException catch (error) {
+      final cancelled = error.code == GoogleSignInExceptionCode.canceled;
       emit(
         state.copyWith(
-          user: user,
           isLoading: false,
-          errorMessage: null,
-          lastEvent: event,
+          errorMessage: cancelled ? null : FirebaseAuthErrorType.unknown,
         ),
       );
-
-      add(UpdateProfile(user));
-    } on SignInWithAppleAuthorizationException catch (e) {
-      // Ошибка авторизации Apple
+    } on FirebaseAuthException catch (error) {
+      final cancelled = const {
+        'canceled',
+        'cancelled',
+        'web-context-canceled',
+        'user-cancelled',
+        'popup-closed-by-user',
+      }.contains(error.code);
       emit(
         state.copyWith(
           isLoading: false,
           errorMessage:
-              e.code == AuthorizationErrorCode.canceled
-                  ? null
-                  : FirebaseAuthErrorType.unknown,
-          lastEvent: event,
+              cancelled ? null : FirebaseErrorHandler.fromCode(error.code),
         ),
       );
-    } on FirebaseAuthException catch (e) {
-      // Ошибка Firebase Auth
-      emit(
-        state.copyWith(
-          isLoading: false,
-          errorMessage: FirebaseErrorHandler.fromCode(e.code),
-          lastEvent: event,
-        ),
-      );
-    } catch (e) {
-      // Неизвестная ошибка
-      reportFailure('Apple sign-in', e);
+    } catch (error) {
+      reportFailure('Provider sign-in', error);
       emit(
         state.copyWith(
           isLoading: false,
           errorMessage: FirebaseAuthErrorType.unknown,
-          lastEvent: event,
         ),
       );
     }
@@ -438,7 +353,7 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
       state.copyWith(
         user: event.user,
         clearUser: event.user == null,
-        isLoading: false,
+        isLoading: state.isLoading && event.user != null,
         clearError: true,
       ),
     );
@@ -487,43 +402,48 @@ class ProfileBloc extends Bloc<AbstractProfileEvent, ProfileState> {
     DeleteAccount event,
     Emitter<ProfileState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true));
-
+    final user = _auth.currentUser;
+    if (state.isLoading ||
+        user == null ||
+        user.uid != state.signedInUser?.uid) {
+      return;
+    }
+    emit(state.copyWith(isLoading: true, clearError: true));
     try {
-      final user = _auth.currentUser;
-      if (user != null) {
-        // 1. Удаляем данные пользователя
-        await firebaseStore.collection('users').doc(user.uid).delete();
+      // 1. Удаляем данные пользователя
+      await firebaseStore.collection('users').doc(user.uid).delete();
 
-        // 2. Удаляем аккаунт в Firebase
-        await user.delete();
+      // 2. Удаляем аккаунт в Firebase
+      await user.delete();
 
-        // 3. Удаляем токен
-        await _storage.deleteToken();
+      // 3. Удаляем токен
+      await _storage.deleteToken();
 
-        await _prefs.remove(_kRememberMeKey);
-        await _prefs.remove(_kEmailKey);
-        await _savePassword(null);
+      await _prefs.remove(_kRememberMeKey);
+      await _prefs.remove(_kEmailKey);
+      await _savePassword(null);
 
-        // 4. Явный выход из системы
-        await _auth.signOut();
+      // 4. Явный выход из системы
+      await _auth.signOut();
 
-        // 5. Полный сброс состояния БЕЗ lastEvent
-        emit(
-          const ProfileState(
-            user: null,
-            isLoading: false,
-            errorMessage: null,
-            isNewUser: false,
-          ),
-        );
-      }
+      // 5. Полный сброс состояния БЕЗ lastEvent
+      emit(
+        const ProfileState(
+          user: null,
+          isLoading: false,
+          errorMessage: null,
+          isNewUser: false,
+        ),
+      );
     } catch (e) {
       reportFailure('Delete account', e);
       emit(
         state.copyWith(
           isLoading: false,
-          errorMessage: FirebaseAuthErrorType.unknown,
+          errorMessage:
+              e is FirebaseAuthException
+                  ? FirebaseErrorHandler.fromCode(e.code)
+                  : FirebaseAuthErrorType.unknown,
         ),
       );
     }
