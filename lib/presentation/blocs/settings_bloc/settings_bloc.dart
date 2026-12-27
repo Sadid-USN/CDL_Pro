@@ -234,7 +234,7 @@ class SettingsBloc extends Bloc<AbstractSettingsEvent, SettingsState> {
             .firstOrNull ??
         AppLanguage.english;
     return SettingsState.initial().copyWith(
-      isDarkMode: prefs.getBool('themeMode') ?? false,
+      isDarkMode: prefs.getBool('themeMode'),
       selectedLang: language,
       selectedType: _testsType(language),
     );

@@ -1,3 +1,4 @@
+import 'package:cdl_pro/core/extensions/my_product_extension.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:cdl_pro/core/errors/error.dart';
 import 'package:cdl_pro/presentation/pages/profile/widgets/user_avatar.dart';
@@ -36,6 +37,8 @@ class _Purchases extends Cubit<PurchaseState> implements PurchaseBloc {
   _Purchases() : super(const PurchaseInitial());
   @override
   void add(PurchaseEvent event) => emit(const PremiumLoading());
+  @override
+  List<MyProduct> get offeredPlans => MyProductExtension.playPlans;
   @override
   Future<Map<String, String>> loadPrices() async => const {
     'one_month_subscription': '12,99 €',
@@ -80,7 +83,7 @@ class _Progress extends Fake implements QuizProgressRepository {
 
 class _Version extends Fake implements VersionService {
   @override
-  Future<bool> isUpdateRequired() async => false;
+  Future<String?> availableUpdate() async => null;
 }
 
 class _Person extends Fake implements User {
@@ -492,8 +495,9 @@ void main() {
       expect(find.text('Your account'), findsOneWidget);
       await tester.tap(find.text('Appearance'));
       await tester.pumpAndSettle();
-      await tap('Dark');
       expect(settings.state.isDarkMode, isTrue);
+      await tap('Light');
+      expect(settings.state.isDarkMode, isFalse);
       await tester.tap(find.text('Language'));
       await tester.pumpAndSettle();
       expect(find.text('Русский'), findsOneWidget);
@@ -502,7 +506,9 @@ void main() {
       await tester.ensureVisible(find.text('Purchase Premium'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Purchase Premium'));
-      await tester.pumpAndSettle();
+      // The medal keeps animating for as long as the sheet is open.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Restore Purchases'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

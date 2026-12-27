@@ -61,7 +61,7 @@ class CategoryBlocksView extends HookWidget {
       final block = blocks[index];
       if (block.requiresPremium && !purchases.state.isPremium) {
         if (purchases.state is PremiumLoading) return;
-        PremiumBottomSheet.show(context, category: title);
+        PremiumBottomSheet.show(context);
         return;
       }
       nav.selectBlock(index);

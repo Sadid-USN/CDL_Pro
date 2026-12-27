@@ -41,23 +41,28 @@ void main() {
     },
   );
   testWidgets(
-    'Choosing a theme twice is idempotent and persists across restarts',
+    'Dark by default, explicit light and dark choices survive restarts',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final bloc = SettingsBloc(_Catalog(), prefs: prefs);
       addTearDown(bloc.close);
+      expect(bloc.state.isDarkMode, isTrue);
+      expect(prefs.containsKey('themeMode'), isFalse);
       for (var i = 0; i < 2; i++) {
-        bloc.add(const ChangeTheme(isDarkMode: true));
+        bloc.add(const ChangeTheme(isDarkMode: false));
         await tester.pumpAndSettle();
-        expect(bloc.state.isDarkMode, isTrue);
+        expect(bloc.state.isDarkMode, isFalse);
       }
       final restored = SettingsBloc(_Catalog(), prefs: prefs);
       addTearDown(restored.close);
-      expect(restored.state.isDarkMode, isTrue);
-      restored.add(const ChangeTheme(isDarkMode: false));
+      expect(restored.state.isDarkMode, isFalse);
+      restored.add(const ChangeTheme(isDarkMode: true));
       await tester.pumpAndSettle();
-      expect(prefs.getBool('themeMode'), isFalse);
+      expect(prefs.getBool('themeMode'), isTrue);
+      final next = SettingsBloc(_Catalog(), prefs: prefs);
+      addTearDown(next.close);
+      expect(next.state.isDarkMode, isTrue);
     },
   );
   for (final entry

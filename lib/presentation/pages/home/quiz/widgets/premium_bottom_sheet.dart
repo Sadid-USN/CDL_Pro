@@ -11,12 +11,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import '../../home_card_shine.dart';
+import '../category_labels.dart';
+import 'premium_badge.dart';
 
 class PremiumBottomSheet extends HookWidget {
-  const PremiumBottomSheet({super.key, this.category});
-  final String? category;
+  const PremiumBottomSheet({super.key});
 
-  static Future<void> show(BuildContext context, {String? category}) {
+  static Future<void> show(BuildContext context) {
     final bloc = context.read<PurchaseBloc>();
     return showModalBottomSheet<void>(
       context: context,
@@ -26,7 +27,7 @@ class PremiumBottomSheet extends HookWidget {
       builder:
           (_) => BlocProvider.value(
             value: bloc,
-            child: PremiumBottomSheet(category: category),
+            child: const PremiumBottomSheet(),
           ),
     );
   }
@@ -54,6 +55,7 @@ class PremiumBottomSheet extends HookWidget {
         prices.connectionState == ConnectionState.done &&
         (prices.data?.isEmpty ?? true);
     final plan = selected.value;
+    final price = plan == null ? null : prices.data?[plan.productId];
     final text = TextStyle(
       inherit: false,
       color: colors.text,
@@ -93,54 +95,9 @@ class PremiumBottomSheet extends HookWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Container(
-                  decoration: colors.panel(gradient: colors.hero),
-                  padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
-                  child: Row(
-                    children: [
-                      StudyIcon(AppLogos.lockClosed, colors.accent, size: 32),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (category != null)
-                              Text(
-                                category!,
-                                style: text.copyWith(
-                                  color: colors.accent,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            Text(
-                              context.tr(LocaleKeys.premiumAccessTitle),
-                              style: text.copyWith(
-                                fontSize: 21,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      StudyAction(
-                        label:
-                            MaterialLocalizations.of(
-                              context,
-                            ).closeButtonTooltip,
-                        onTap: () => Navigator.pop(context),
-                        child: Center(
-                          child: StudyIcon(
-                            AppLogos.close,
-                            colors.muted,
-                            size: 22,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                for (final product in MyProduct.values)
+                const _PremiumHeader(),
+                const SizedBox(height: 14),
+                for (final product in bloc.offeredPlans)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 9),
                     child: _PlanCard(
@@ -189,16 +146,15 @@ class PremiumBottomSheet extends HookWidget {
                   StudyPrimaryButton(
                     title: [
                       context.tr(LocaleKeys.purchasePremium),
-                      if (plan != null && prices.data?[plan.productId] != null)
-                        prices.data![plan.productId]!,
+                      if (price != null) price,
                     ].join(' · '),
                     onTap:
-                        plan == null
+                        plan == null || price == null
                             ? null
                             : () => bloc.add(
                               BuySubscriptionProduct(
                                 plan.productId,
-                                displayedPrice: prices.data?[plan.productId],
+                                displayedPrice: price,
                               ),
                             ),
                   ),
@@ -218,6 +174,92 @@ class PremiumBottomSheet extends HookWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PremiumHeader extends StatelessWidget {
+  const _PremiumHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = StudyTheme.of(context);
+    return DecoratedBox(
+      decoration: colors.panel(gradient: colors.hero, radius: 22),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 16),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                const PremiumBadge(),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    context.tr(
+                      LocaleKeys.premiumCategories,
+                      args: [categoryLabels.length.toString()],
+                    ),
+                    style: TextStyle(
+                      inherit: false,
+                      color: colors.text,
+                      fontSize: 19,
+                      height: 1.18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                StudyAction(
+                  label: MaterialLocalizations.of(context).closeButtonTooltip,
+                  onTap: () => Navigator.pop(context),
+                  child: Center(
+                    child: StudyIcon(AppLogos.close, colors.muted, size: 22),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, bounds) {
+                final single =
+                    bounds.maxWidth < 290 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 18;
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 9,
+                  children: [
+                    for (final (label, icon) in categoryLabels.values)
+                      SizedBox(
+                        width:
+                            single
+                                ? bounds.maxWidth
+                                : (bounds.maxWidth - 8) / 2,
+                        child: Row(
+                          children: [
+                            StudyIcon(icon, colors.accent, size: 20),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                context.tr(label),
+                                style: TextStyle(
+                                  inherit: false,
+                                  color: colors.text,
+                                  fontSize: 13.5,
+                                  height: 1.2,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
         ),
       ),
     );

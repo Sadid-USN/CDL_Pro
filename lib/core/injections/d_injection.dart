@@ -48,7 +48,17 @@ Future<void> initDependencies() async {
   }
   await EasyLocalization.ensureInitialized();
   await Firebase.initializeApp();
-  getIt.registerLazySingleton<VersionService>(() => VersionService(Dio()));
+  getIt.registerLazySingleton<VersionService>(
+    () => VersionService(
+      Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 5),
+        ),
+      ),
+      prefs,
+    ),
+  );
 
   /* ───────────────  CORE SINGLETONS  ─────────────── */
   getIt.registerSingleton<SharedPreferences>(prefs);

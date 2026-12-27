@@ -1,6 +1,7 @@
 abstract final class AppLogos {
   static const _icons = 'assets/svg/icons';
   static const homeMark = 'tool/launcher/cdl_pro.svg';
+  static const premiumBadge = 'assets/branding/premium_badge.svg';
   static const homeTruck = 'assets/branding/home_truck.svg';
   static const back = '$_icons/back.svg';
   static const arrowRight = '$_icons/arrow_right.svg';

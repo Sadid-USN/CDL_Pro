@@ -2,6 +2,12 @@ import 'package:cdl_pro/core/utils/enums.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 
 extension MyProductExtension on MyProduct {
+  static const playPlans = [
+    MyProduct.monthly,
+    MyProduct.sixMonths,
+    MyProduct.yearly,
+  ];
+
   String get titleKey {
     switch (this) {
       case MyProduct.weekly:

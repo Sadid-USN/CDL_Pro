@@ -19,6 +19,9 @@ android {
     compileSdk = 36
     ndkVersion = "28.2.13676358"
 
+    // SoundPool reads Flutter assets by file descriptor.
+    androidResources { noCompress += "wav" }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -68,5 +71,6 @@ flutter {
 apply(plugin = "com.google.gms.google-services")
 
 dependencies {
+    implementation("com.google.android.play:app-update:2.1.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

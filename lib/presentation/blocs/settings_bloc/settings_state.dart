@@ -39,7 +39,7 @@ class SettingsState extends Equatable {
       loadingStatus: LoadingStatus.completed,
       testsModel: [],
 
-      isDarkMode: false,
+      isDarkMode: true,
     );
   }
 

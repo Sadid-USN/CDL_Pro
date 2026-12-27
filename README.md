@@ -62,3 +62,20 @@ tests. On macOS run the following commands. For Linux or Windows replace
 dart run rive_native:setup --platform macos
 flutter test
 ```
+
+## Optional update reminders
+
+Increase the Flutter version and build number for each store release. Android
+uses Google Play In-App Updates to check the version code offered to this
+installation. iOS checks Apple's lookup service using the device region and
+compares the published version with PackageInfo. No release JSON edits are
+needed. Local builds do not trigger prompts for other users.
+
+The legacy version.json remains for clients that compare versions by inequality.
+Its null latest_version suppresses false prompts once published on main.
+Those binaries cannot use the new store checks until updated.
+
+The client checks when Home becomes active, at most once every 12 hours
+per running session. Dismissing a prompt or opening the store pauses that
+release's reminder for seven days on the device. A newer release is eligible
+at the next check. The app remains usable offline.
