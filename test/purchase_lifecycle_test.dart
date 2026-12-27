@@ -8,12 +8,21 @@ class _Shop extends Fake implements InAppPurchase {
   final updates = StreamController<List<PurchaseDetails>>.broadcast();
   bool available = true;
   int queries = 0;
+  bool checkoutAttempted = false;
+  bool launch = false;
+  ProductDetailsResponse? catalog;
+  @override
+  Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
+    checkoutAttempted = true;
+    return launch;
+  }
+
   List<PurchaseDetails> history = [];
   final finished = <String?>[];
   @override
   Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async {
     queries++;
-    throw StateError('not configured');
+    return catalog ?? (throw StateError('not configured'));
   }
 
   @override
@@ -34,6 +43,98 @@ class _Shop extends Fake implements InAppPurchase {
 
 void main() {
   _verificationTests();
+  for (final status in [PurchaseStatus.error, PurchaseStatus.canceled]) {
+    test('Play callback with no product ID ends checkout: $status', () async {
+      const id = 'one_week_subscription';
+      final shop =
+          _Shop()
+            ..launch = true
+            ..catalog = ProductDetailsResponse(
+              productDetails: [
+                ProductDetails(
+                  id: id,
+                  title: 'Weekly',
+                  description: 'Weekly',
+                  price: '5',
+                  rawPrice: 5,
+                  currencyCode: 'USD',
+                ),
+              ],
+              notFoundIDs: [],
+            );
+      final server = _Verifier();
+      final bloc = PurchaseBloc(store: shop, verifier: server);
+      final done = bloc.stream.firstWhere((s) => s is! PremiumLoading);
+      bloc.add(BuySubscriptionProduct(id));
+      await Future<void>.delayed(Duration.zero);
+      expect(shop.checkoutAttempted, true);
+      shop.updates.add([
+        PurchaseDetails(
+            productID: '',
+            transactionDate: null,
+            status: status,
+            verificationData: PurchaseVerificationData(
+              localVerificationData: '',
+              serverVerificationData: '',
+              source: 'google_play',
+            ),
+          )
+          ..error = IAPError(
+            source: 'google_play',
+            code: 'purchase_error',
+            message: 'BillingResponse.billingUnavailable',
+          ),
+      ]);
+      final state = await done.timeout(const Duration(seconds: 2));
+      expect(
+        state,
+        status == PurchaseStatus.error
+            ? isA<PurchaseFailure>()
+            : isA<PurchaseInitial>(),
+      );
+      expect(server.checks, 0);
+      expect(shop.finished, isEmpty);
+      await bloc.close();
+      await shop.updates.close();
+    });
+  }
+  for (final missing in [true, false]) {
+    test(
+      missing
+          ? 'missing product never starts billing'
+          : 'Play refuses to launch checkout and releases the spinner',
+      () async {
+        const id = 'one_week_subscription';
+        final shop =
+            _Shop()
+              ..catalog = ProductDetailsResponse(
+                productDetails: [
+                  if (!missing)
+                    ProductDetails(
+                      id: id,
+                      title: 'Weekly',
+                      description: 'Weekly',
+                      price: '5',
+                      rawPrice: 5,
+                      currencyCode: 'USD',
+                    ),
+                ],
+                notFoundIDs: [if (missing) id],
+              );
+        final bloc = PurchaseBloc(store: shop, verifier: _Verifier());
+        final failure = bloc.stream.firstWhere((s) => s is PurchaseFailure);
+        bloc.add(BuySubscriptionProduct(id));
+        expect(
+          (await failure as PurchaseFailure).message,
+          missing ? 'Product unavailable' : 'Store declined checkout',
+        );
+        expect(shop.checkoutAttempted, !missing);
+        expect(shop.finished, isEmpty);
+        await bloc.close();
+        await shop.updates.close();
+      },
+    );
+  }
   test(
     'empty restore releases the paywall without unlocking premium',
     () async {

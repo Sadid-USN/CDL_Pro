@@ -36,6 +36,10 @@ class _Purchases extends Cubit<PurchaseState> implements PurchaseBloc {
   _Purchases() : super(const PurchaseInitial());
   @override
   void add(PurchaseEvent event) => emit(const PremiumLoading());
+  @override
+  Future<Map<String, String>> loadPrices() async => const {
+    'one_month_subscription': '12,99 €',
+  };
   void finish() => emit(const PurchaseInitial());
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

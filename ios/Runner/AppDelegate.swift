@@ -1,6 +1,7 @@
 import AVFAudio
 import Flutter
 import UIKit
+import StoreKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -13,6 +14,10 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PremiumAccess") {
+      let channel = FlutterMethodChannel(name: "cdl_pro/storekit", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler(PremiumAccess.handle)
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "InspectionSpeech") {
       let speech = InspectionSpeech()
       let channel = FlutterMethodChannel(name: "cdl_pro/inspection_speech", binaryMessenger: registrar.messenger())
@@ -27,6 +32,54 @@ import UIKit
           return
         }
         result(audio.play(cue) ? nil : FlutterError(code: "audio", message: "Quiz sound unavailable", details: nil))
+      }
+    }
+  }
+}
+
+private enum PremiumAccess {
+  static func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let values = call.arguments as? [String] else {
+      result(FlutterError(code: "invalid_arguments", message: nil, details: nil))
+      return
+    }
+    Task { @MainActor in
+      let ids = Set(values)
+      switch call.method {
+      case "current", "restore":
+        do {
+          // Only a user-initiated restore may prompt for App Store credentials.
+          if call.method == "restore" { try await AppStore.sync() }
+          var active: [String: Int] = [:]
+          for await entry in StoreKit.Transaction.currentEntitlements {
+            guard case .verified(let item) = entry,
+                  ids.contains(item.productID), item.productType == .autoRenewable,
+                  item.revocationDate == nil, !item.isUpgraded,
+                  var end = item.expirationDate else { continue }
+            if end <= Date() {
+              guard let status = await item.subscriptionStatus,
+                    status.state == .inGracePeriod,
+                    case .verified(let renewal) = status.renewalInfo,
+                    let graceEnd = renewal.gracePeriodExpirationDate else { continue }
+              end = graceEnd
+            }
+            let milliseconds = Int(end.timeIntervalSinceNow * 1000)
+            if milliseconds > 0 { active[String(item.id)] = milliseconds }
+          }
+          result(active)
+        } catch {
+          result(FlutterError(code: "store_sync_failed", message: nil, details: nil))
+        }
+      case "finish":
+        // Also recover transactions interrupted between delivery and finish.
+        for await entry in StoreKit.Transaction.unfinished {
+          if case .verified(let item) = entry, ids.contains(String(item.id)) {
+            await item.finish()
+          }
+        }
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
       }
     }
   }

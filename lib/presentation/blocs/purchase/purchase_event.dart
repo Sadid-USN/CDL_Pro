@@ -20,7 +20,11 @@ class BuyNonConsumableProduct extends PurchaseEvent {
 
 class BuySubscriptionProduct extends PurchaseEvent {
   final String productId;
-  BuySubscriptionProduct(this.productId);
+  final String? displayedPrice;
+  BuySubscriptionProduct(this.productId, {this.displayedPrice});
+
+  @override
+  List<Object?> get props => [productId, displayedPrice];
 }
 
 class HandlePurchaseUpdate extends PurchaseEvent {

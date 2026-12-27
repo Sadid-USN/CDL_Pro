@@ -2,7 +2,7 @@ name: cdl_pro
 description: "CDL Pro is a quiz-based app to help you prepare for the CDL exam with interactive tests and explanations."
 publish_to: "none"
 
-version: 1.0.22+45
+version: 1.0.23+46
 
 environment:
   sdk: ^3.7.0
@@ -36,6 +36,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   sign_in_with_apple: ^8.2.0
   in_app_purchase: ^3.3.1
+  in_app_purchase_android: ^0.5.3
   url_launcher: ^6.3.2
   package_info_plus: ^10.2.1
   rive: ^0.15.0

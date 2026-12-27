@@ -56,6 +56,10 @@ class _Store extends Cubit<PurchaseState> implements PurchaseBloc {
     emit(const PremiumLoading());
   }
 
+  @override
+  Future<Map<String, String>> loadPrices() async => const {
+    'one_month_subscription': '12,99 €',
+  };
   void finish() => emit(const PurchaseInitial());
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -269,6 +273,7 @@ void main() {
       }
 
       expect(find.text(strings['bestValueBadge']), findsOneWidget);
+      expect(find.text('12,99 €'), findsOneWidget);
       await tap(find.text(strings['mostPopularBadge']));
       expect(store.requests, isEmpty);
       await tap(find.byType(StudyPrimaryButton));

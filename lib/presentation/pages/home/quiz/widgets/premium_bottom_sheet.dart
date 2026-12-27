@@ -48,7 +48,11 @@ class PremiumBottomSheet extends HookWidget {
       return null;
     }, [reduced, shine]);
     final bloc = context.watch<PurchaseBloc>();
+    final prices = useFuture(useMemoized(bloc.loadPrices, [bloc]));
     final busy = bloc.state is PremiumLoading;
+    final unavailable =
+        prices.connectionState == ConnectionState.done &&
+        (prices.data?.isEmpty ?? true);
     final plan = selected.value;
     final text = TextStyle(
       inherit: false,
@@ -141,9 +145,13 @@ class PremiumBottomSheet extends HookWidget {
                     padding: const EdgeInsets.only(bottom: 9),
                     child: _PlanCard(
                       product: product,
+                      price: prices.data?[product.productId] ?? '—',
                       selected: plan == product,
                       shine: shine,
-                      onTap: busy ? null : () => selected.value = product,
+                      onTap:
+                          busy || prices.data?[product.productId] == null
+                              ? null
+                              : () => selected.value = product,
                     ),
                   ),
                 Text(
@@ -164,7 +172,8 @@ class PremiumBottomSheet extends HookWidget {
                       style: text.copyWith(color: colors.muted),
                     ),
                   ),
-                if (bloc.state is PurchaseFailure)
+                if (bloc.state is PurchaseFailure ||
+                    (unavailable && bloc.state is! EmptyRestore))
                   Semantics(
                     liveRegion: true,
                     child: Text(
@@ -180,13 +189,17 @@ class PremiumBottomSheet extends HookWidget {
                   StudyPrimaryButton(
                     title: [
                       context.tr(LocaleKeys.purchasePremium),
-                      if (plan != null) plan.price,
+                      if (plan != null && prices.data?[plan.productId] != null)
+                        prices.data![plan.productId]!,
                     ].join(' · '),
                     onTap:
                         plan == null
                             ? null
                             : () => bloc.add(
-                              BuySubscriptionProduct(plan.productId),
+                              BuySubscriptionProduct(
+                                plan.productId,
+                                displayedPrice: prices.data?[plan.productId],
+                              ),
                             ),
                   ),
                 StudyAction(
@@ -214,11 +227,13 @@ class PremiumBottomSheet extends HookWidget {
 class _PlanCard extends StatelessWidget {
   const _PlanCard({
     required this.product,
+    required this.price,
     required this.selected,
     required this.onTap,
     required this.shine,
   });
   final MyProduct product;
+  final String price;
   final bool selected;
   final VoidCallback? onTap;
   final Animation<double> shine;
@@ -304,7 +319,7 @@ class _PlanCard extends StatelessWidget {
                     children: [
                       Text(context.tr(product.titleKey), style: text),
                       Text(
-                        product.price,
+                        price,
                         style: text.copyWith(
                           fontWeight: FontWeight.w800,
                           color: selected ? colors.accent : colors.text,
