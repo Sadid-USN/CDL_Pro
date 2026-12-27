@@ -56,6 +56,15 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
   final InAppPurchase _iap;
   final PremiumVerifier _verifier;
   final StoreKitAccess? _storeKit;
+  late final List<MyProduct> offeredPlans =
+      _storeKit == null && defaultTargetPlatform == TargetPlatform.android
+          ? MyProductExtension.playPlans
+          : MyProduct.values;
+  late final _offeredIds = Set<String>.unmodifiable(
+    offeredPlans.map((product) => product.productId),
+  );
+
+  // Retired plans must still be recognized for restore and paid-through access.
   final productIds = Set<String>.unmodifiable(
     MyProduct.values.map((p) => p.productId),
   );
@@ -106,7 +115,7 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
             !kIsWeb &&
             defaultTargetPlatform == TargetPlatform.android &&
             _storeKit == null) {
-          unawaited(diagnosePlayCatalog(_iap, productIds));
+          unawaited(diagnosePlayCatalog(_iap, _offeredIds));
         }
       } else if (event is RestorePurchase || event is CheckPastPurchases) {
         if (_checkoutTimer != null) return;
@@ -218,10 +227,10 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
   Future<Map<String, String>> loadPrices() async {
     try {
       final response = await _iap
-          .queryProductDetails(productIds)
+          .queryProductDetails(_offeredIds)
           .timeout(const Duration(seconds: 20));
       return {
-        for (final id in productIds)
+        for (final id in _offeredIds)
           if (subscriptionPlan(response, id) case final product?)
             id: product.price,
       };
@@ -238,7 +247,7 @@ class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
   }) async {
     if (state.isPremium || _checkoutTimer != null) return;
     emit(const PremiumLoading());
-    if (!productIds.contains(id)) {
+    if (!_offeredIds.contains(id)) {
       emit(const PurchaseFailure('Unknown subscription'));
       return;
     }

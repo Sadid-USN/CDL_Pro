@@ -1,3 +1,6 @@
+import 'package:cdl_pro/presentation/blocs/update_cubit.dart';
+import 'package:cdl_pro/core/utils/version_service.dart';
+import 'package:get_it/get_it.dart';
 import 'package:cdl_pro/presentation/blocs/account_navigation.dart';
 import 'package:cdl_pro/presentation/blocs/profile_bloc/profile.dart';
 import 'package:cdl_pro/presentation/blocs/auth_form_cubit.dart';
@@ -20,6 +23,7 @@ class MainPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
+      BlocProvider(create: (_) => UpdateCubit(GetIt.I<VersionService>())),
       BlocProvider(create: (_) => CatalogNavigation()),
       BlocProvider(create: (_) => AccountNavigation()),
       BlocProvider(create: (_) => AuthFormCubit()),
@@ -84,7 +88,12 @@ class MainPage extends StatelessWidget {
             backgroundColor: StudyTheme.of(context).background,
             body: Stack(
               fit: StackFit.expand,
-              children: [child, const VersionUpdateBanner()],
+              children: [
+                child,
+                VersionUpdateBanner(
+                  active: active == MainTab.home && !inspectionOpen,
+                ),
+              ],
             ),
             bottomNavigationBar: AppBottomNavigationBar(
               activeTab:

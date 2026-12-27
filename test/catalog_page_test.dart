@@ -1,3 +1,7 @@
+import 'package:cdl_pro/core/extensions/my_product_extension.dart';
+import 'package:cdl_pro/presentation/pages/home/quiz/category_labels.dart';
+import 'package:cdl_pro/presentation/pages/home/quiz/widgets/premium_badge.dart';
+import 'package:cdl_pro/core/utils/enums.dart';
 import 'package:cdl_pro/domain/models/road_sign_model.dart';
 import 'package:cdl_pro/presentation/blocs/road_sign_bloc/road_sign.dart';
 import 'package:cdl_pro/presentation/pages/home/quiz/views/road_sign_view.dart';
@@ -56,6 +60,8 @@ class _Store extends Cubit<PurchaseState> implements PurchaseBloc {
     emit(const PremiumLoading());
   }
 
+  @override
+  List<MyProduct> get offeredPlans => MyProductExtension.playPlans;
   @override
   Future<Map<String, String>> loadPrices() async => const {
     'one_month_subscription': '12,99 €',
@@ -264,7 +270,7 @@ void main() {
           child: const PremiumBottomSheet(),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
       Future<void> tap(Finder target) async {
         await tester.ensureVisible(target);
         await tester.pump();
@@ -272,6 +278,24 @@ void main() {
         await tester.pump();
       }
 
+      expect(find.byType(PremiumBadge), findsOneWidget);
+      expect(
+        find.text(
+          (strings['premiumCategories'] as String).replaceFirst('{}', '6'),
+        ),
+        findsOneWidget,
+      );
+      for (final (label, _) in categoryLabels.values) {
+        expect(find.text(strings[label]), findsOneWidget);
+      }
+      for (final plan in MyProduct.values) {
+        expect(
+          find.text(strings[plan.titleKey]),
+          MyProductExtension.playPlans.contains(plan)
+              ? findsOneWidget
+              : findsNothing,
+        );
+      }
       expect(find.text(strings['bestValueBadge']), findsOneWidget);
       expect(find.text('12,99 €'), findsOneWidget);
       await tap(find.text(strings['mostPopularBadge']));
@@ -283,7 +307,7 @@ void main() {
       );
       expect(find.byType(CdlProLoader), findsOneWidget);
       store.finish();
-      await tester.pumpAndSettle();
+      await tester.pump();
       await tap(find.text(strings['restorePurchases']));
       expect(store.requests.last, isA<RestorePurchase>());
       expect(tester.takeException(), isNull);

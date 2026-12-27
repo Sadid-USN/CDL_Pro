@@ -8,6 +8,7 @@ class _Shop extends Fake implements InAppPurchase {
   final updates = StreamController<List<PurchaseDetails>>.broadcast();
   bool available = true;
   int queries = 0;
+  Set<String>? requested;
   bool checkoutAttempted = false;
   bool launch = false;
   ProductDetailsResponse? catalog;
@@ -21,6 +22,7 @@ class _Shop extends Fake implements InAppPurchase {
   final finished = <String?>[];
   @override
   Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async {
+    requested = ids;
     queries++;
     return catalog ?? (throw StateError('not configured'));
   }
@@ -43,9 +45,37 @@ class _Shop extends Fake implements InAppPurchase {
 
 void main() {
   _verificationTests();
+  test('Google Play offers three terms and honors retired purchases', () async {
+    final shop =
+        _Shop()
+          ..catalog = ProductDetailsResponse(
+            productDetails: [],
+            notFoundIDs: [],
+          );
+    final bloc = PurchaseBloc(store: shop, verifier: _Verifier());
+    addTearDown(shop.updates.close);
+    addTearDown(bloc.close);
+    await bloc.loadPrices();
+    expect(shop.requested, {
+      'one_month_subscription',
+      'six_months_subscription',
+      'annual_subscription',
+    });
+    for (final id in ['one_week_subscription', 'three_months_subscription']) {
+      expect(bloc.productIds, contains(id));
+      final failure = bloc.stream.firstWhere((s) => s is PurchaseFailure);
+      bloc.add(BuySubscriptionProduct(id));
+      await failure.timeout(const Duration(seconds: 2));
+    }
+    expect(shop.queries, 1);
+    expect(shop.checkoutAttempted, isFalse);
+    final restored = bloc.stream.firstWhere((s) => s.isPremium);
+    bloc.add(HandlePurchaseUpdate([_purchase('valid', 'google_play')]));
+    await restored.timeout(const Duration(seconds: 2));
+  });
   for (final status in [PurchaseStatus.error, PurchaseStatus.canceled]) {
     test('Play callback with no product ID ends checkout: $status', () async {
-      const id = 'one_week_subscription';
+      const id = 'one_month_subscription';
       final shop =
           _Shop()
             ..launch = true
@@ -53,8 +83,8 @@ void main() {
               productDetails: [
                 ProductDetails(
                   id: id,
-                  title: 'Weekly',
-                  description: 'Weekly',
+                  title: 'Monthly',
+                  description: 'Monthly',
                   price: '5',
                   rawPrice: 5,
                   currencyCode: 'USD',
@@ -104,7 +134,7 @@ void main() {
           ? 'missing product never starts billing'
           : 'Play refuses to launch checkout and releases the spinner',
       () async {
-        const id = 'one_week_subscription';
+        const id = 'one_month_subscription';
         final shop =
             _Shop()
               ..catalog = ProductDetailsResponse(
@@ -112,8 +142,8 @@ void main() {
                   if (!missing)
                     ProductDetails(
                       id: id,
-                      title: 'Weekly',
-                      description: 'Weekly',
+                      title: 'Monthly',
+                      description: 'Monthly',
                       price: '5',
                       rawPrice: 5,
                       currencyCode: 'USD',
