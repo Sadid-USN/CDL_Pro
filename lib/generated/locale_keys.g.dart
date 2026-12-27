@@ -201,6 +201,8 @@ abstract class  LocaleKeys {
   static const authBusy = 'authBusy';
   static const authDeleteError = 'authDeleteError';
   static const authReLogin = 'authReLogin';
+  static const authProviderUnavailable = 'authProviderUnavailable';
+  static const authProviderConflict = 'authProviderConflict';
   static const authProviderError = 'authProviderError';
   static const login = 'login';
   static const signIn = 'signIn';
@@ -228,8 +230,8 @@ abstract class  LocaleKeys {
   static const attention = 'attention';
   static const delete = 'delete';
   static const loggedOutText = 'loggedOutText';
-  static const premiumCategories = 'premiumCategories';
   static const premiumAccessTitle = 'premiumAccessTitle';
+  static const premiumCategories = 'premiumCategories';
   static const oneWeekSubscription = 'oneWeekSubscription';
   static const oneMonthSubscription = 'oneMonthSubscription';
   static const threeMonthsSubscription = 'threeMonthsSubscription';
@@ -264,8 +266,8 @@ abstract class  LocaleKeys {
   static const restorePurchases = 'restorePurchases';
   static const purchasePremium = 'purchasePremium';
   static const updateAvailable = 'updateAvailable';
-  static const updateStoreError = 'updateStoreError';
   static const updateMessage = 'updateMessage';
+  static const updateStoreError = 'updateStoreError';
   static const later = 'later';
   static const updateNow = 'updateNow';
   static const workOnMistakes = 'workOnMistakes';

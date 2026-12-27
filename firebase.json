@@ -1,4 +1,18 @@
 {
+  "hosting": {
+    "site": "cdl-pro-cb12c",
+    "public": "hosting/public",
+    "cleanUrls": true,
+    "trailingSlash": false,
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "headers": [{
+      "source": "**",
+      "headers": [
+        {"key": "X-Content-Type-Options", "value": "nosniff"},
+        {"key": "Content-Security-Policy", "value": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"}
+      ]
+    }]
+  },
   "functions": [{
     "source": "functions",
     "codebase": "premium",

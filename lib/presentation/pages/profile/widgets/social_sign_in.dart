@@ -1,5 +1,7 @@
 import 'package:cdl_pro/core/themes/study_theme.dart';
 import 'package:cdl_pro/core/utils/study_action.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 
 import 'package:cdl_pro/presentation/blocs/profile_bloc/profile.dart';
@@ -50,6 +52,7 @@ class SocialSignIn extends StatelessWidget {
         ),
       ),
     );
+    if (defaultTargetPlatform != TargetPlatform.iOS) return button(false);
     if (MediaQuery.textScalerOf(context).scale(16) > 22) {
       return Column(
         children: [button(false), const SizedBox(height: 10), button(true)],
