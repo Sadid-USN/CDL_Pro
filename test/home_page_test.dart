@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:cdl_pro/presentation/pages/home/main_tab.dart';
 import 'package:cdl_pro/core/themes/study_theme.dart';
 import 'package:cdl_pro/core/utils/enums.dart';
@@ -24,6 +25,18 @@ void main() {
         tester.view.physicalSize =
             compact ? const Size(320, 568) : const Size(390, 844);
         addTearDown(tester.view.reset);
+        var pulses = 0;
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(
+          const MethodChannel('cdl_pro/haptics'),
+          (_) async => true,
+        );
+        messenger.setMockMethodCallHandler(const MethodChannel('vibration'), (
+          call,
+        ) async {
+          if (call.method == 'vibrate') pulses++;
+          return true;
+        });
         final opened = <AppDataType>[];
         final tabs = <int>[];
         final language = Locale(locale);
@@ -68,6 +81,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('CDL PRO'), findsOneWidget);
+        expect(pulses, 0);
+        await tester.tap(
+          find.text((strings['homePractice'] as String).toUpperCase()),
+        );
+        await tester.pumpAndSettle();
+        expect(opened.removeLast(), AppDataType.cdlTests);
+        expect(pulses, 1);
         await tester.tap(find.bySemanticsLabel(strings['profile'] as String));
         for (final key in [
           'homeStart',
@@ -83,6 +103,8 @@ void main() {
         }
         await tester.tap(find.text(strings['tests'] as String));
         await tester.tap(find.text(strings['settings'] as String));
+        await tester.pumpAndSettle();
+        expect(pulses, 8);
         expect(opened, [
           AppDataType.cdlTests,
           AppDataType.cdlTests,

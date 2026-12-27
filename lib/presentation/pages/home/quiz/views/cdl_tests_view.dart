@@ -1,6 +1,5 @@
 import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:cdl_pro/core/constants/app_logos.dart';
-import 'package:cdl_pro/core/extensions/chapters_extentions.dart';
 import 'package:cdl_pro/core/themes/study_theme.dart';
 import 'package:cdl_pro/core/utils/study_action.dart';
 import 'package:cdl_pro/domain/models/tests_data_model.dart';
@@ -8,7 +7,7 @@ import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:cdl_pro/presentation/blocs/test_catalog_cubit.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import '../widgets/test_category_card.dart';
+import '../widgets/category_grid.dart';
 import '../widgets/catalog_header.dart';
 
 class CDLTestsView extends StatelessWidget {
@@ -30,6 +29,7 @@ class CDLTestsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = StudyTheme.of(context);
+    final compact = MediaQuery.sizeOf(context).width < 374;
     return SafeArea(
       bottom: false,
       child: Center(
@@ -62,7 +62,7 @@ class CDLTestsView extends StatelessWidget {
                         const SizedBox(height: 10),
                         _GuestNotice(onLogin: onProfile),
                       ],
-                      const SizedBox(height: 12),
+                      SizedBox(height: compact ? 6 : 12),
                       switch (state) {
                         CatalogLoading() => const Padding(
                           padding: EdgeInsets.symmetric(vertical: 32),
@@ -109,67 +109,41 @@ class _CatalogBody extends StatelessWidget {
         onRetry: onRetry,
       );
     }
-    final chapters = model.chapters.toMap().entries.toList();
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-        const gap = 10.0;
-        final width = (constraints.maxWidth - gap) / 2;
-        final columns = width >= 137 * scale ? 2 : 1;
-        final narrow = columns == 2 && width < 155 * scale;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (data.cached)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(
-                  context.tr(LocaleKeys.catalogCached),
-                  style: TextStyle(
-                    inherit: false,
-                    color: StudyTheme.of(context).muted,
-                    fontSize: 14,
+    final colors = StudyTheme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CategoryGrid(model: model, onCategory: onCategory),
+        if (data.cached)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(
+              children: [
+                StudyIcon(AppLogos.explanation, colors.muted, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    context.tr(LocaleKeys.catalogCached),
+                    style: TextStyle(
+                      inherit: false,
+                      color: colors.muted,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
-              ),
-            for (int i = 0; i < chapters.length; i += columns) ...[
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: columns == 2 ? (narrow ? 152 : 172) : 0,
-                ),
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final item in chapters.skip(i).take(columns)) ...[
-                        if (item != chapters[i]) const SizedBox(width: gap),
-                        Expanded(
-                          child: TestCategoryCard(
-                            key: ValueKey(item.key),
-                            category: item.key,
-                            narrow: narrow,
-                            reserveAvailability: chapters
-                                .skip(i)
-                                .take(columns)
-                                .any(
-                                  (entry) =>
-                                      entry.value.questions.length !=
-                                      entry.value.total,
-                                ),
-                            chapter: item.value,
-                            onTap: () => onCategory(item.key, model),
-                          ),
-                        ),
-                      ],
-                    ],
+                const SizedBox(width: 8),
+                StudyAction(
+                  label: context.tr(LocaleKeys.catalogRetry),
+                  onTap: onRetry,
+                  decoration: colors.panel(radius: 15),
+                  child: Center(
+                    child: StudyIcon(AppLogos.retry, colors.accent, size: 23),
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
-            ],
-          ],
-        );
-      },
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -234,31 +208,32 @@ class _Retry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = StudyTheme.of(context);
-    return Column(
-      children: [
-        Text(
-          context.tr(message),
-          textAlign: TextAlign.center,
-          style: TextStyle(inherit: false, color: colors.text, fontSize: 16),
-        ),
-        const SizedBox(height: 14),
-        StudyAction(
-          onTap: onRetry,
-          decoration: colors.panel(highlighted: true),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Text(
-              context.tr(LocaleKeys.catalogRetry),
+    return DecoratedBox(
+      decoration: colors.panel(gradient: colors.hero),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            StudyIcon(AppLogos.cdlTests, colors.accent, size: 44),
+            const SizedBox(height: 12),
+            Text(
+              context.tr(message),
+              textAlign: TextAlign.center,
               style: TextStyle(
                 inherit: false,
-                color: colors.accent,
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
+                color: colors.text,
+                fontSize: 16,
               ),
             ),
-          ),
+            const SizedBox(height: 14),
+            StudyPrimaryButton(
+              title: context.tr(LocaleKeys.catalogRetry),
+              onTap: onRetry,
+              trailing: const StudyIcon(AppLogos.retry, StudyTheme.buttonText),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

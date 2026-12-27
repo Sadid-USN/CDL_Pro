@@ -1,283 +1,261 @@
 import 'dart:async';
-import 'dart:io';
+
+import 'package:cdl_pro/core/extensions/my_product_extension.dart';
 import 'package:cdl_pro/core/utils/diagnostics.dart';
+import 'package:cdl_pro/core/utils/enums.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:in_app_purchase_android/in_app_purchase_android.dart';
-import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
-import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
+
+import 'premium_verifier.dart';
 import 'purchase_event.dart';
 import 'purchase_state.dart';
 
 class PurchaseBloc extends Bloc<PurchaseEvent, PurchaseState> {
+  PurchaseBloc({InAppPurchase? store, PremiumVerifier? verifier})
+    : _iap = store ?? InAppPurchase.instance,
+      _verifier = verifier ?? CloudPremiumVerifier(),
+      super(const PurchaseInitial()) {
+    // Store updates and restore must not race each other. Expiry must never
+    // wait behind a slow network call.
+    on<PurchaseEvent>(
+      _handle,
+      transformer:
+          (events, mapper) =>
+              events.where((e) => e is! _Expired).asyncExpand(mapper),
+    );
+    on<_Expired>((event, emit) {
+      if (event.generation == _generation) emit(const PurchaseInitial());
+    });
+    if (store == null) {
+      _lifecycle = AppLifecycleListener(onResume: _refresh);
+    }
+  }
+
   final InAppPurchase _iap;
+  final PremiumVerifier _verifier;
+  final productIds = Set<String>.unmodifiable(
+    MyProduct.values.map((p) => p.productId),
+  );
   StreamSubscription<List<PurchaseDetails>>? _subscription;
+  AppLifecycleListener? _lifecycle;
+  Completer<List<PurchaseDetails>>? _restoring;
+  Timer? _refreshTimer, _expiryTimer, _checkoutTimer;
+  final _completed = <(String, String)>{};
+  int _generation = 0;
   bool _closing = false;
 
-  PurchaseBloc({InAppPurchase? store})
-    : _iap = store ?? InAppPurchase.instance,
-      super(PurchaseInitial()) {
-    on<_PurchaseStreamFailed>(
-      (event, emit) => emit(PurchaseFailure('Purchase stream failed')),
-    );
-    on<InitializePurchase>(_onInit);
-    on<RestorePurchase>(_onRestore);
-    on<BuyNonConsumableProduct>(_onBuyNonConsumable);
-    on<BuySubscriptionProduct>(_onBuySubscription);
-
-    on<HandlePurchaseUpdate>(_onHandlePurchaseUpdate);
-    on<CheckPastPurchases>(_onCheckPastPurchases);
-    on<CancelLoading>(_onCancelLoading);
+  void _refresh() {
+    if (!_closing) add(CheckPastPurchases());
   }
 
-  final Set<String> productIds = const {
-    'annual_subscription',
-    'one_month_subscription',
-    'one_week_subscription',
-    'six_months_subscription',
-    'three_months_subscription',
-  };
-
-  Future<void> _onBuySubscription(
-    BuySubscriptionProduct event,
-    Emitter<PurchaseState> emit,
-  ) async {
-    try {
-      emit(PremiumLoading());
-
-      final response = await _iap.queryProductDetails({event.productId});
-      if (response.notFoundIDs.isNotEmpty) {
-        emit(PurchaseFailure('Subscription not found'));
-        return;
-      }
-
-      final productDetails = response.productDetails.first;
-      final purchaseParam = PurchaseParam(productDetails: productDetails);
-
-      // Для подписок используется buyNonConsumable
-      await _iap.buyNonConsumable(purchaseParam: purchaseParam);
-
-      Future.delayed(const Duration(seconds: 1), () {
-        if (!_closing && state is PremiumLoading) {
-          add(CancelLoading());
+  void _listen() {
+    _subscription ??= _iap.purchaseStream.listen(
+      (items) {
+        if (_closing) return;
+        final pending = _restoring;
+        if (pending != null &&
+            !pending.isCompleted &&
+            (items.isEmpty ||
+                items.every((p) => p.status == PurchaseStatus.restored))) {
+          pending.complete(items);
+        } else if (items.isNotEmpty) {
+          add(HandlePurchaseUpdate(items));
         }
-      });
-    } catch (e) {
-      reportFailure('Subscription purchase failed', e);
-      emit(PurchaseFailure('Subscription purchase failed'));
-    }
-  }
-
-  void _onCancelLoading(CancelLoading event, Emitter<PurchaseState> emit) {
-    emit(PurchaseInitial());
-  }
-
-  // Local input checks only. Expiration and revocation require the store backend.
-  bool _hasStoreEvidence(PurchaseDetails purchase) {
-    final data = purchase.verificationData;
-    return productIds.contains(purchase.productID) &&
-        (purchase.status == PurchaseStatus.purchased ||
-            purchase.status == PurchaseStatus.restored) &&
-        (data.source == 'app_store' || data.source == 'google_play') &&
-        data.localVerificationData.trim().isNotEmpty &&
-        data.serverVerificationData.trim().isNotEmpty;
-  }
-
-  Future<bool> _restoreFromStoreKit() async {
-    final result = Completer<bool>();
-    final subscription = _iap.purchaseStream.listen(
-      (purchases) {
-        if (result.isCompleted) return;
-        if (purchases.any(_hasStoreEvidence)) result.complete(true);
       },
       onError: (Object error) {
-        if (!result.isCompleted) result.complete(false);
-      },
-    );
-    try {
-      await _iap.restorePurchases();
-      return await result.future.timeout(
-        const Duration(seconds: 5),
-        onTimeout: () => false,
-      );
-    } finally {
-      await subscription.cancel();
-    }
-  }
-
-  Future<void> _onCheckPastPurchases(
-    CheckPastPurchases event,
-    Emitter<PurchaseState> emit,
-  ) async {
-    final available = await _iap.isAvailable();
-    if (!available) return;
-
-    emit(PremiumLoading());
-
-    try {
-      if (Platform.isAndroid) {
-        final androidAddition =
-            _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
-        final purchasesResponse = await androidAddition.queryPastPurchases();
-
-        for (final purchase in purchasesResponse.pastPurchases) {
-          if (_hasStoreEvidence(purchase)) {
-            emit(PurchaseSuccess());
-            return;
-          }
-        }
-      } else if (Platform.isIOS) {
-        if (await _restoreFromStoreKit()) {
-          emit(PurchaseSuccess());
-          return;
-        }
-      }
-    } catch (e) {
-      reportFailure('Check past purchases', e);
-    }
-
-    emit(PurchaseInitial());
-  }
-
-  Future<void> _onInit(
-    InitializePurchase event,
-    Emitter<PurchaseState> emit,
-  ) async {
-    final available = await _iap.isAvailable();
-    if (!available) {
-      emit(PurchaseFailure('In-app purchases not available'));
-      return;
-    }
-
-    if (_closing) return;
-    _subscription ??= _iap.purchaseStream.listen(
-      (purchases) {
-        if (!_closing) add(HandlePurchaseUpdate(purchases));
-      },
-      onError: (error) {
         reportFailure('Purchase stream', error);
         if (!_closing) add(_PurchaseStreamFailed());
       },
     );
+  }
 
-    if (Platform.isIOS) {
-      try {
-        final storeKitAddition =
-            _iap.getPlatformAddition<InAppPurchaseStoreKitPlatformAddition>();
-        await storeKitAddition.setDelegate(_ExamplePaymentQueueDelegate());
-
-        emit(PremiumLoading());
-
-        if (await _restoreFromStoreKit()) {
-          emit(PurchaseSuccess());
-        } else {
-          emit(PurchaseInitial());
+  Future<void> _handle(PurchaseEvent event, Emitter<PurchaseState> emit) async {
+    if (_closing) return;
+    try {
+      if (event is InitializePurchase) {
+        _listen();
+        if (!await _iap.isAvailable()) throw StateError('Store unavailable');
+      } else if (event is RestorePurchase || event is CheckPastPurchases) {
+        if (_checkoutTimer != null) return;
+        if (!state.isPremium && event is RestorePurchase) {
+          emit(const PremiumLoading());
         }
-      } catch (e) {
-        reportFailure('Initialize StoreKit', e);
-        emit(PurchaseInitial());
+        _listen();
+        final items = await _restore();
+        if (!_closing) {
+          await _verify(
+            items,
+            emit,
+            snapshot: true,
+            manual: event is RestorePurchase,
+          );
+        }
+      } else if (event is HandlePurchaseUpdate) {
+        await _verify(event.purchases, emit, snapshot: false);
+      } else if (event is BuySubscriptionProduct) {
+        await _buy(event.productId, emit);
+      } else if (event is BuyNonConsumableProduct) {
+        await _buy(event.productId, emit);
+      } else if (event is _PurchaseStreamFailed) {
+        throw StateError('Purchase stream failed');
       }
+    } catch (error) {
+      reportFailure('Premium verification', error);
+      _endCheckout();
+      if (!state.isPremium) emit(const PurchaseFailure('Premium unavailable'));
     }
   }
 
-  Future<void> _onRestore(
-    RestorePurchase event,
-    Emitter<PurchaseState> emit,
-  ) async {
+  // Both StoreKit 2 and Play return the current account's purchases on the
+  // stream. Completion of restorePurchases alone does not deliver the list.
+  Future<List<PurchaseDetails>> _restore() async {
+    final result = _restoring = Completer<List<PurchaseDetails>>();
     try {
-      emit(PremiumLoading());
-      await _iap.restorePurchases();
-    } catch (e) {
-      reportFailure('Restore failed', e);
-      emit(PurchaseFailure('Restore failed'));
+      await _iap.restorePurchases().timeout(const Duration(seconds: 20));
+      return await result.future.timeout(const Duration(seconds: 5));
+    } finally {
+      _restoring = null;
     }
   }
 
-  Future<void> _onBuyNonConsumable(
-    BuyNonConsumableProduct event,
-    Emitter<PurchaseState> emit,
-  ) async {
-    try {
-      emit(PremiumLoading());
-
-      final response = await _iap.queryProductDetails({event.productId});
-      if (response.notFoundIDs.isNotEmpty) {
-        emit(PurchaseFailure('Product not found'));
-        return;
-      }
-
-      final productDetails = response.productDetails.first;
-      final purchaseParam = PurchaseParam(productDetails: productDetails);
-
-      await _iap.buyNonConsumable(purchaseParam: purchaseParam);
-
-      Future.delayed(const Duration(seconds: 1), () {
-        if (!_closing && state is PremiumLoading) {
-          add(CancelLoading());
-        }
+  Future<void> _buy(String id, Emitter<PurchaseState> emit) async {
+    if (state.isPremium || _checkoutTimer != null) return;
+    emit(const PremiumLoading());
+    if (!productIds.contains(id) || !await _verifier.ready()) {
+      throw StateError('Verification unavailable');
+    }
+    _listen();
+    final response = await _iap.queryProductDetails({id});
+    if (_closing) return;
+    final product = response.productDetails.firstWhere((p) => p.id == id);
+    final started = await _iap.buyNonConsumable(
+      purchaseParam: PurchaseParam(productDetails: product),
+    );
+    if (!started) throw StateError('Store declined checkout');
+    if (!_closing) {
+      _checkoutTimer = Timer(const Duration(minutes: 2), () {
+        _endCheckout();
+        _refresh();
       });
-    } catch (e) {
-      reportFailure('Purchase failed', e);
-      emit(PurchaseFailure('Purchase failed'));
     }
   }
 
-  Future<void> _onHandlePurchaseUpdate(
-    HandlePurchaseUpdate event,
-    Emitter<PurchaseState> emit,
-  ) async {
-    for (final purchase in event.purchases) {
+  void _endCheckout() {
+    _checkoutTimer?.cancel();
+    _checkoutTimer = null;
+  }
+
+  Future<void> _verify(
+    List<PurchaseDetails> purchases,
+    Emitter<PurchaseState> emit, {
+    required bool snapshot,
+    bool manual = false,
+  }) async {
+    Duration best = Duration.zero;
+    final elapsed = Stopwatch()..start();
+    bool failed = false, pending = false, checked = false;
+    final finish = <PurchaseDetails>[];
+    final seen = <String>{};
+    for (final purchase in purchases) {
       if (!productIds.contains(purchase.productID)) continue;
-
-      switch (purchase.status) {
-        case PurchaseStatus.pending:
-          emit(PremiumLoading());
-          break;
-
-        case PurchaseStatus.purchased:
-        case PurchaseStatus.restored:
-          if (_hasStoreEvidence(purchase)) {
-            emit(PurchaseSuccess());
-          } else {
-            emit(PurchaseFailure('Invalid purchase'));
-            continue;
-          }
-          break;
-
-        case PurchaseStatus.error:
-        case PurchaseStatus.canceled:
-          emit(PurchaseFailure('Purchase ${purchase.status.name}'));
-          break;
+      if (purchase.status == PurchaseStatus.pending) {
+        pending = true;
+        continue;
       }
-
-      if (purchase.pendingCompletePurchase) {
-        await _iap.completePurchase(purchase);
+      _endCheckout();
+      if (purchase.status != PurchaseStatus.purchased &&
+          purchase.status != PurchaseStatus.restored) {
+        failed = true;
+        continue;
       }
+      final data = purchase.verificationData;
+      final proof = data.serverVerificationData;
+      if (!{'app_store', 'google_play'}.contains(data.source) ||
+          proof.trim().isEmpty) {
+        failed = true;
+        continue;
+      }
+      if (!seen.add(proof)) continue;
+      try {
+        final duration = await _verifier.verify(purchase);
+        if (_closing) return;
+        checked = true;
+        if (duration > Duration.zero) {
+          final until = elapsed.elapsed + duration;
+          if (until > best) best = until;
+          if (purchase.pendingCompletePurchase) finish.add(purchase);
+        }
+      } catch (error) {
+        failed = true;
+        reportFailure('Verify store purchase', error);
+      }
+    }
+
+    final remaining = best - elapsed.elapsed;
+    if (remaining > Duration.zero) {
+      _grant(remaining);
+      emit(const PurchaseSuccess());
+      for (final item in finish) {
+        final id = item.purchaseID;
+        final key = (item.verificationData.source, id ?? '');
+        if (id != null && _completed.contains(key)) continue;
+        try {
+          await _iap
+              .completePurchase(item)
+              .timeout(const Duration(seconds: 15));
+          if (id != null) _completed.add(key);
+        } catch (error) {
+          reportFailure('Complete purchase', error);
+        }
+      }
+    } else if (failed && !checked) {
+      if (!state.isPremium) emit(const PurchaseFailure('Purchase unavailable'));
+    } else if (pending && !checked) {
+      if (!state.isPremium) emit(const PremiumLoading());
+    } else if (snapshot || checked) {
+      _clearAccess();
+      emit(manual ? const EmptyRestore() : const PurchaseInitial());
+    }
+  }
+
+  void _clearAccess() {
+    _generation++;
+    _refreshTimer?.cancel();
+    _expiryTimer?.cancel();
+  }
+
+  void _grant(Duration remaining) {
+    _clearAccess();
+    final generation = _generation;
+    _expiryTimer = Timer(remaining, () {
+      if (!_closing) {
+        add(_Expired(generation));
+        _refresh();
+      }
+    });
+    if (remaining > const Duration(seconds: 30)) {
+      _refreshTimer = Timer(remaining - const Duration(seconds: 15), _refresh);
     }
   }
 
   @override
   Future<void> close() async {
     _closing = true;
+    _clearAccess();
+    _endCheckout();
+    _lifecycle?.dispose();
+    final result = _restoring;
+    if (result != null && !result.isCompleted) result.complete([]);
     await _subscription?.cancel();
+    if (_verifier case final CloudPremiumVerifier client) client.close();
     await super.close();
   }
 }
 
-class _PurchaseStreamFailed extends PurchaseEvent {}
-
-/// Делегат для iOS (StoreKit)
-class _ExamplePaymentQueueDelegate implements SKPaymentQueueDelegateWrapper {
-  @override
-  bool shouldContinueTransaction(
-    SKPaymentTransactionWrapper transaction,
-    SKStorefrontWrapper storefront,
-  ) {
-    return true; // Разрешаем все транзакции
-  }
-
-  @override
-  bool shouldShowPriceConsent() {
-    return false;
-  }
+class _Expired extends PurchaseEvent {
+  _Expired(this.generation);
+  final int generation;
 }
+
+class _PurchaseStreamFailed extends PurchaseEvent {}

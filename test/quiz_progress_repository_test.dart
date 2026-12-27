@@ -49,10 +49,10 @@ void main() {
       expect(restored?.elapsed, value.elapsed);
       expect(restored?.language, 'uk');
       await repo.clear(key, remote: false);
-      expect(store.paths, [path]);
+      expect(store.paths, [path, path]);
       expect(prefs.getKeys(), isEmpty);
       await repo.clear(key, remote: true);
-      expect(store.paths, [path, path]);
+      expect(store.paths, [path, path, path]);
     },
   );
 }

@@ -18,11 +18,20 @@ class QuizInitialState extends AbstractCDLTestsState {
   List<Object?> get props => [];
 }
 
+enum QuizView { practice, result, review }
+
 class QuizLoadedState extends AbstractCDLTestsState {
   final List<Question> allQuestions;
   final Map<String, String> userAnswers;
   final int currentPage;
-  final bool quizCompleted;
+  final String? pendingOption;
+  Question get question => allQuestions[currentPage];
+  String? get confirmedOption => userAnswers[question.question];
+  final QuizView view;
+  final int mistakeIndex;
+  final bool mistakePractice;
+  final int restartCount;
+  bool get quizCompleted => view != QuizView.practice;
   final bool isLoadingProgress;
 
   int get firstSkipped =>
@@ -37,7 +46,11 @@ class QuizLoadedState extends AbstractCDLTestsState {
     required this.allQuestions,
     required this.userAnswers,
     required this.currentPage,
-    required this.quizCompleted,
+    this.view = QuizView.practice,
+    this.mistakeIndex = 0,
+    this.mistakePractice = false,
+    this.restartCount = 0,
+    this.pendingOption,
     this.isLoadingProgress = false,
     this.mistakesByCategory = const {},
   });
@@ -46,7 +59,10 @@ class QuizLoadedState extends AbstractCDLTestsState {
     List<Question>? allQuestions,
     Map<String, String>? userAnswers,
     int? currentPage,
-    bool? quizCompleted,
+    String? pendingOption,
+    QuizView? view,
+    int? mistakeIndex,
+    int? restartCount,
     bool? isLoadingProgress,
     Map<String, List<Question>>? mistakesByCategory,
   }) {
@@ -54,7 +70,14 @@ class QuizLoadedState extends AbstractCDLTestsState {
       allQuestions: allQuestions ?? this.allQuestions,
       userAnswers: userAnswers ?? this.userAnswers,
       currentPage: currentPage ?? this.currentPage,
-      quizCompleted: quizCompleted ?? this.quizCompleted,
+      pendingOption:
+          currentPage != null || userAnswers != null
+              ? null
+              : pendingOption ?? this.pendingOption,
+      view: view ?? this.view,
+      mistakeIndex: mistakeIndex ?? this.mistakeIndex,
+      mistakePractice: mistakePractice,
+      restartCount: restartCount ?? this.restartCount,
       isLoadingProgress: isLoadingProgress ?? this.isLoadingProgress,
       mistakesByCategory: mistakesByCategory ?? this.mistakesByCategory,
     );
@@ -65,7 +88,11 @@ class QuizLoadedState extends AbstractCDLTestsState {
     allQuestions,
     userAnswers,
     currentPage,
-    quizCompleted,
+    pendingOption,
+    view,
+    mistakeIndex,
+    mistakePractice,
+    restartCount,
     isLoadingProgress,
     mistakesByCategory,
   ];

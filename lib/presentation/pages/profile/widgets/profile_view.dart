@@ -1,221 +1,171 @@
-import 'dart:io';
-import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
-import 'package:cdl_pro/core/core.dart';
-import 'package:cdl_pro/core/utils/utils.dart';
+import 'package:cdl_pro/core/extensions/app_language_ext.dart';
+import 'package:cdl_pro/presentation/blocs/settings_bloc/settings.dart';
+import 'package:cdl_pro/core/constants/app_logos.dart';
+import 'package:cdl_pro/core/themes/study_theme.dart';
+import 'package:cdl_pro/core/utils/study_action.dart';
+import 'package:cdl_pro/core/utils/study_card.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
-import 'package:cdl_pro/presentation/blocs/profile_bloc/profile.dart';
-import 'package:cdl_pro/presentation/pages/profile/widgets/widgets.dart';
-import 'package:cdl_pro/presentation/pages/settings/widgets/widgets.dart';
-import 'package:cdl_pro/router/routes.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:top_snackbar_flutter/custom_snack_bar.dart';
-import 'package:top_snackbar_flutter/top_snack_bar.dart';
+import 'package:cdl_pro/presentation/blocs/profile_bloc/profile.dart';
+
+import 'package:cdl_pro/presentation/blocs/account_navigation.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/widgets.dart';
+import '../../home/quiz/widgets/catalog_header.dart';
+import '../../settings/widgets/version_footer.dart';
+import 'user_profile_header.dart';
+import 'package:cdl_pro/domain/repositories/quiz_progress_repository.dart';
+import 'package:cdl_pro/presentation/blocs/guest_transfer_cubit.dart';
+import 'package:get_it/get_it.dart';
+import 'guest_transfer_card.dart';
+import 'delete_account_button.dart';
+import 'account_results.dart';
 
 class ProfileView extends StatelessWidget {
+  const ProfileView({super.key, required this.user, required this.onBack});
   final User user;
-
-  const ProfileView({super.key, required this.user});
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
-    final email = user.email ?? '';
-
-    return Column(
-      children: [
-        VersionUpdateBanner(),
-
-        UserProfileHeader(
-          photoUrl: user.photoURL,
-          displayName: user.displayName ?? '',
-          email: user.email ?? '',
-          uid: user.uid,
-          isGoogleUser: user.providerData.any(
-            (info) => info.providerId == 'google.com',
-          ),
-          initials:
-              email.isNotEmpty ? email.substring(0, 2).toUpperCase() : 'US',
-        ),
-        SizedBox(height: 16.h),
-
-        Column(
+    final navigation = context.watch<AccountNavigation>();
+    final section = navigation.state;
+    final overview = section == AccountSection.overview;
+    final title = switch (section) {
+      AccountSection.overview => LocaleKeys.accountTitle,
+      AccountSection.attempts => LocaleKeys.accountAttempts,
+      AccountSection.progress => LocaleKeys.accountProgress,
+    };
+    return BlocProvider(
+      key: ValueKey(user.uid),
+      create:
+          (_) =>
+              GuestTransferCubit(GetIt.I<QuizProgressRepository>(), user.uid),
+      child: SafeArea(
+        bottom: false,
+        child: Column(
           children: [
-            CustomActionButton(
-              text: LocaleKeys.privacyPolicy.tr(),
-              leadingIcon: Icons.privacy_tip_outlined,
-              onTap: () {
-                navigateToPage(
-                  context,
-                  route: PolicyRoute(type: PolicyType.privacyPolicy),
-                );
-              },
+            CatalogHeader(
+              title: context.tr(title),
+              onBack: overview ? onBack : navigation.back,
             ),
-            CustomActionButton(
-              text: LocaleKeys.termsOfUse.tr(),
-              leadingIcon: Icons.description_outlined,
-              onTap: () {
-                navigateToPage(
-                  context,
-                  route: PolicyRoute(type: PolicyType.termsOfUse),
-                );
-              },
-            ),
-            CustomActionButton(
-              text: LocaleKeys.contactUs.tr(),
-              leadingIcon: Icons.email_outlined,
-              onTap: () {
-                AppLauncher.contactUs();
-              },
-            ),
-            CustomActionButton(
-              text: LocaleKeys.logOut.tr(),
-              leadingIcon: Icons.logout,
-              onTap: () {
-                context.read<ProfileBloc>().add(SignOut());
-                _showPlatformSnackBar(context);
-              },
-            ),
-            CustomActionButton(
-              text: LocaleKeys.deleteAccount.tr(),
-              leadingIcon: Icons.delete_outline,
-              isDestructive: true,
-              onTap: () async {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder:
-                      (context) => AlertDialog(
-                        title: Text(
-                          LocaleKeys.attention.tr(),
-                          style: AppTextStyles.regular14.copyWith(
-                            color: AppColors.errorColor,
-                          ),
-                        ),
-                        content: Text(
-                          LocaleKeys.deleteAccountAlert.tr(),
-                          style: AppTextStyles.regular12,
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: Text(LocaleKeys.cancel.tr()),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            style: TextButton.styleFrom(
-                              foregroundColor: Colors.red,
-                            ),
-                            child: Text(LocaleKeys.delete.tr()),
-                          ),
-                        ],
-                      ),
-                );
-
-                if (confirmed == true && context.mounted) {
-                  context.read<ProfileBloc>().add(DeleteAccount());
-                }
+            Expanded(
+              child: switch (section) {
+                AccountSection.overview => _Overview(user: user),
+                _ => AccountResults(uid: user.uid, section: section),
               },
             ),
           ],
         ),
-        //! LIST OF MISTAKES
-        // Container(
-        //   color: Colors.black38,
-        //   height: 100,
-        //   child: BlocBuilder<CDLTestsBloc, AbstractCDLTestsState>(
-        //     builder: (context, state) {
-        //       if (state is QuizLoadedState &&
-        //           state.mistakesByCategory.isNotEmpty) {
-        //         final categories = state.mistakesByCategory.entries.toList();
+      ),
+    );
+  }
+}
 
-        //         return ListView.builder(
-        //           scrollDirection: Axis.horizontal,
-        //           itemCount: categories.length,
-        //           itemBuilder: (context, index) {
-        //             final categoryKey = categories[index].key;
-        //             final mistakes = categories[index].value;
-
-        //             return Container(
-        //               margin: const EdgeInsets.symmetric(horizontal: 8),
-        //               padding: const EdgeInsets.all(8),
-        //               decoration: BoxDecoration(
-        //                 color: Colors.white,
-        //                 borderRadius: BorderRadius.circular(8),
-        //               ),
-        //               child: Column(
-        //                 mainAxisAlignment: MainAxisAlignment.center,
-        //                 children: [
-        //                   Text(
-        //                     categoryKey,
-        //                     style: const TextStyle(fontWeight: FontWeight.bold),
-        //                   ),
-        //                   Text(
-        //                     '${mistakes.length} mistakes',
-        //                     style: const TextStyle(color: Colors.red),
-        //                   ),
-        //                 ],
-        //               ),
-        //             );
-        //           },
-        //         );
-        //       }
-
-        //       return const Center(
-        //         child: Text(
-        //           'No mistakes recorded',
-        //           style: TextStyle(color: Colors.white),
-        //         ),
-        //       );
-        //     },
-        //   ),
-        // ),
-        Spacer(),
-        Center(
-          child: SizedBox(
-            width: MediaQuery.sizeOf(context).width / 4,
-            child: FutureBuilder<String>(
-              future: AppVersionUtil.getAppVersion(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CdlProLoader.compact());
-                }
-                return CustomActionButton(
-                  text: snapshot.data ?? '--',
-                  trailingIcon: null,
-                  onTap: null,
-                );
-              },
+class _Overview extends StatelessWidget {
+  const _Overview({required this.user});
+  final User user;
+  @override
+  Widget build(BuildContext context) {
+    final colors = StudyTheme.of(context);
+    final nav = context.read<AccountNavigation>();
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          sliver: SliverList.list(
+            children: [
+              Text(
+                context.tr(LocaleKeys.accountSaving),
+                style: TextStyle(
+                  inherit: false,
+                  color: colors.muted,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 14),
+              UserProfileHeader(user: user),
+              const GuestTransferCard(),
+              const SizedBox(height: 18),
+              Text(
+                context.tr(LocaleKeys.accountResults),
+                style: TextStyle(
+                  inherit: false,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: colors.text,
+                ),
+              ),
+              const SizedBox(height: 12),
+              StudyCard(
+                compact: true,
+                iconExtent: 46,
+                icon: AppLogos.progress,
+                title: context.tr(LocaleKeys.accountProgress),
+                subtitle: context.select(
+                  (SettingsBloc b) => b.state.selectedLang.nativeName,
+                ),
+                onTap: () => nav.open(AccountSection.progress),
+              ),
+              const SizedBox(height: 10),
+              StudyCard(
+                compact: true,
+                iconExtent: 46,
+                icon: AppLogos.cdlTests,
+                title: context.tr(LocaleKeys.accountAttempts),
+                subtitle: context.tr(LocaleKeys.accountLatest),
+                onTap: () => nav.open(AccountSection.attempts),
+              ),
+            ],
+          ),
+        ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 24, 18, 0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                StudyAction(
+                  decoration: BoxDecoration(
+                    color: colors.error.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: colors.error.withValues(alpha: .4),
+                    ),
+                  ),
+                  onTap: () => context.read<ProfileBloc>().add(SignOut()),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Text(
+                            context.tr(LocaleKeys.accountExit),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              inherit: false,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                              color: colors.error,
+                            ),
+                          ),
+                        ),
+                        StudyIcon(AppLogos.logout, colors.error, size: 24),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                DeleteAccountButton(uid: user.uid),
+                const VersionFooter(),
+              ],
             ),
           ),
         ),
       ],
     );
   }
-
-  void _showPlatformSnackBar(BuildContext context) {
-    if (Platform.isIOS) {
-      showTopSnackBar(
-        Overlay.of(context),
-        CustomSnackBar.success(
-          message: LocaleKeys.loggedOutText.tr(),
-          backgroundColor: AppColors.lightPrimary,
-          textStyle: const TextStyle(color: Colors.white),
-        ),
-      );
-    } else {
-      showTopSnackBar(
-        snackBarPosition: SnackBarPosition.bottom,
-        Overlay.of(context),
-        CustomSnackBar.success(
-          message: LocaleKeys.loggedOutText.tr(),
-          backgroundColor: AppColors.lightPrimary,
-          textStyle: const TextStyle(color: Colors.white),
-        ),
-      );
-    }
-  }
 }
-
-/// Custom clipper for the curved bottom edge of the header

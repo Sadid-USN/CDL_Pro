@@ -1,3 +1,4 @@
+import 'package:cdl_pro/core/utils/haptic_service.dart';
 import 'package:cdl_pro/core/constants/constants.dart';
 import 'package:cdl_pro/core/themes/themes.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
@@ -17,9 +18,9 @@ class GalleryButton extends StatelessWidget {
     if (images == null || images!.isEmpty) return const SizedBox.shrink();
 
     return ElevatedButton(
-      onPressed: () {
+      onPressed: HapticService.action(() {
         context.pushRoute(ImagesRoute(imageUrls: images!));
-      },
+      }),
       style: ElevatedButton.styleFrom(
         foregroundColor: Theme.of(context).primaryColor,
         elevation: 3,

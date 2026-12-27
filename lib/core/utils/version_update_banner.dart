@@ -1,3 +1,4 @@
+import 'package:cdl_pro/core/utils/haptic_service.dart';
 import 'package:cdl_pro/core/core.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -37,53 +38,58 @@ class _VersionUpdateBannerState extends State<VersionUpdateBanner> {
   }
 
   Future<void> _showUpdateDialog(
-      Map<String, dynamic> data, VersionService versionService) async {
+    Map<String, dynamic> data,
+    VersionService versionService,
+  ) async {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        backgroundColor: Colors.white,
-        title: Row(
-          children: [
-            const Icon(Icons.download, color: Colors.blue),
-            const SizedBox(width: 8),
-            Text(
-              LocaleKeys.updateAvailable.tr(),
-              style: AppTextStyles.bold14,
+      builder:
+          (context) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
             ),
-          ],
-        ),
-        content: Text(
-          LocaleKeys.updateMessage.tr(),
-          style: AppTextStyles.regular10,
-          textAlign: TextAlign.start,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(LocaleKeys.later.tr()),
-          ),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.simpleGreen,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+            backgroundColor: Colors.white,
+            title: Row(
+              children: [
+                const Icon(Icons.download, color: Colors.blue),
+                const SizedBox(width: 8),
+                Text(
+                  LocaleKeys.updateAvailable.tr(),
+                  style: AppTextStyles.bold14,
+                ),
+              ],
+            ),
+            content: Text(
+              LocaleKeys.updateMessage.tr(),
+              style: AppTextStyles.regular10,
+              textAlign: TextAlign.start,
+            ),
+            actions: [
+              TextButton(
+                onPressed: HapticService.action(
+                  () => Navigator.of(context).pop(),
+                ),
+                child: Text(LocaleKeys.later.tr()),
               ),
-            ),
-            onPressed: () async {
-              await versionService.openStore(data);
-            },
-            icon: const Icon(Icons.download, color: Colors.white),
-            label: Text(
-              LocaleKeys.updateNow.tr(),
-              style: const TextStyle(color: Colors.white),
-            ),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.simpleGreen,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: HapticService.action(() async {
+                  await versionService.openStore(data);
+                }),
+                icon: const Icon(Icons.download, color: Colors.white),
+                label: Text(
+                  LocaleKeys.updateNow.tr(),
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 

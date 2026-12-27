@@ -1,228 +1,339 @@
+import 'package:cdl_pro/core/constants/app_logos.dart';
+import 'package:cdl_pro/core/extensions/my_product_extension.dart';
+import 'package:cdl_pro/core/themes/study_theme.dart';
 import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
-import 'package:cdl_pro/core/core.dart';
-import 'package:cdl_pro/core/extensions/extensions.dart';
-import 'package:cdl_pro/core/utils/utils.dart';
+import 'package:cdl_pro/core/utils/enums.dart';
+import 'package:cdl_pro/core/utils/study_action.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:cdl_pro/presentation/blocs/purchase/purchase.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:lottie/lottie.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import '../../home_card_shine.dart';
 
-class PremiumBottomSheet extends StatelessWidget {
-  PremiumBottomSheet({super.key});
+class PremiumBottomSheet extends HookWidget {
+  const PremiumBottomSheet({super.key, this.category});
+  final String? category;
 
-  final List<MyProduct> products = [
-    MyProduct.weekly,
-    MyProduct.monthly,
-    MyProduct.threeMonths,
-    MyProduct.sixMonths,
-    MyProduct.yearly,
-  ];
+  static Future<void> show(BuildContext context, {String? category}) {
+    final bloc = context.read<PurchaseBloc>();
+    return showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder:
+          (_) => BlocProvider.value(
+            value: bloc,
+            child: PremiumBottomSheet(category: category),
+          ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final busy = context.select(
-      (PurchaseBloc bloc) => bloc.state is PremiumLoading,
+    final colors = StudyTheme.of(context);
+    final selected = useState<MyProduct?>(null);
+    final shine = useAnimationController(
+      duration: const Duration(milliseconds: 1800),
     );
-
-    return Container(
-      height: screenHeight * 0.7,
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(12.r),
-          topRight: Radius.circular(12.r),
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    useEffect(() {
+      if (reduced) {
+        shine.value = 1;
+      } else {
+        shine.forward(from: 0);
+      }
+      return null;
+    }, [reduced, shine]);
+    final bloc = context.watch<PurchaseBloc>();
+    final busy = bloc.state is PremiumLoading;
+    final plan = selected.value;
+    final text = TextStyle(
+      inherit: false,
+      color: colors.text,
+      fontSize: 16,
+      height: 1.25,
+      fontWeight: FontWeight.w700,
+    );
+    return BlocListener<PurchaseBloc, PurchaseState>(
+      listenWhen: (_, state) => state.isPremium,
+      listener: (context, state) {
+        if (ModalRoute.isCurrentOf(context) == true) Navigator.pop(context);
+      },
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * .94,
+          maxWidth: 560,
+        ),
+        decoration: BoxDecoration(
+          color: colors.background,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    height: 4,
+                    width: 42,
+                    decoration: BoxDecoration(
+                      color: colors.outline,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  decoration: colors.panel(gradient: colors.hero),
+                  padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
+                  child: Row(
+                    children: [
+                      StudyIcon(AppLogos.lockClosed, colors.accent, size: 32),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (category != null)
+                              Text(
+                                category!,
+                                style: text.copyWith(
+                                  color: colors.accent,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            Text(
+                              context.tr(LocaleKeys.premiumAccessTitle),
+                              style: text.copyWith(
+                                fontSize: 21,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      StudyAction(
+                        label:
+                            MaterialLocalizations.of(
+                              context,
+                            ).closeButtonTooltip,
+                        onTap: () => Navigator.pop(context),
+                        child: Center(
+                          child: StudyIcon(
+                            AppLogos.close,
+                            colors.muted,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                for (final product in MyProduct.values)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 9),
+                    child: _PlanCard(
+                      product: product,
+                      selected: plan == product,
+                      shine: shine,
+                      onTap: busy ? null : () => selected.value = product,
+                    ),
+                  ),
+                Text(
+                  context.tr(LocaleKeys.subscriptionAutoRenew),
+                  textAlign: TextAlign.center,
+                  style: text.copyWith(
+                    color: colors.muted,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (bloc.state is EmptyRestore)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      context.tr(LocaleKeys.premiumRestoreEmpty),
+                      textAlign: TextAlign.center,
+                      style: text.copyWith(color: colors.muted),
+                    ),
+                  ),
+                if (bloc.state is PurchaseFailure)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      context.tr(LocaleKeys.premiumRequestError),
+                      textAlign: TextAlign.center,
+                      style: text.copyWith(color: colors.error),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                if (busy)
+                  const Center(child: CdlProLoader(size: 48))
+                else
+                  StudyPrimaryButton(
+                    title: [
+                      context.tr(LocaleKeys.purchasePremium),
+                      if (plan != null) plan.price,
+                    ].join(' · '),
+                    onTap:
+                        plan == null
+                            ? null
+                            : () => bloc.add(
+                              BuySubscriptionProduct(plan.productId),
+                            ),
+                  ),
+                StudyAction(
+                  onTap: busy ? null : () => bloc.add(RestorePurchase()),
+                  child: Center(
+                    child: Text(
+                      context.tr(LocaleKeys.restorePurchases),
+                      textAlign: TextAlign.center,
+                      style: text.copyWith(
+                        color: busy ? colors.muted : colors.accent,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      child: Column(
-        children: [
-          if (busy)
-            SizedBox(
-              height: 70.h,
-              child: const Center(child: CdlProLoader(size: 56)),
-            )
-          else
-            Lottie.asset(
-              AppLogos.premiumCrown,
-              height: 70.h,
-              fit: BoxFit.contain,
-            ),
+    );
+  }
+}
 
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  LocaleKeys.premiumAccessTitle.tr(),
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.merriweather16,
+class _PlanCard extends StatelessWidget {
+  const _PlanCard({
+    required this.product,
+    required this.selected,
+    required this.onTap,
+    required this.shine,
+  });
+  final MyProduct product;
+  final bool selected;
+  final VoidCallback? onTap;
+  final Animation<double> shine;
+  @override
+  Widget build(BuildContext context) {
+    final colors = StudyTheme.of(context);
+    final ribbon = switch (product) {
+      MyProduct.monthly => LocaleKeys.mostPopularBadge,
+      MyProduct.yearly => LocaleKeys.bestValueBadge,
+      _ => null,
+    };
+    final text = TextStyle(
+      inherit: false,
+      color: colors.text,
+      fontSize: 17,
+      fontWeight: FontWeight.w700,
+    );
+    return StudyAction(
+      onTap: onTap,
+      selected: selected,
+      decoration: colors
+          .panel(radius: 16, highlighted: selected)
+          .copyWith(
+            border:
+                selected ? Border.all(color: colors.accent, width: 1.5) : null,
+          ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (ribbon != null)
+            ClipPath(
+              clipper: const _RibbonClipper(),
+              child: HomeCardShine(
+                animation: shine,
+                index: product == MyProduct.monthly ? 0 : 2,
+                tint: Colors.white,
+                radius: BorderRadius.zero,
+                child: Container(
+                  decoration: const BoxDecoration(gradient: StudyTheme.action),
+                  padding: const EdgeInsets.fromLTRB(16, 5, 22, 4),
+                  child: Text(
+                    context.tr(ribbon),
+                    style: text.copyWith(
+                      color: StudyTheme.buttonText,
+                      fontSize: 11,
+                      letterSpacing: .6,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                 ),
               ),
-            ],
-          ),
-
-          TextButton(
-            onPressed: () {
-              context.read<PurchaseBloc>().add(RestorePurchase());
-            },
-            child: Text(
-              LocaleKeys.restorePurchases.tr(),
-              style: AppTextStyles.merriweather14.copyWith(
-                color: Theme.of(context).primaryColor,
-                decoration: TextDecoration.underline,
-              ),
+            ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(14, ribbon == null ? 14 : 8, 16, 13),
+            child: Row(
+              children: [
+                Container(
+                  width: 23,
+                  height: 23,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: selected ? colors.accent : null,
+                    border: Border.all(
+                      color: selected ? colors.accent : colors.muted,
+                      width: 1.5,
+                    ),
+                  ),
+                  child:
+                      selected
+                          ? StudyIcon(
+                            AppLogos.check,
+                            colors.background,
+                            size: 18,
+                          )
+                          : null,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 10,
+                    runSpacing: 4,
+                    children: [
+                      Text(context.tr(product.titleKey), style: text),
+                      Text(
+                        product.price,
+                        style: text.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: selected ? colors.accent : colors.text,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(height: 8.h),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 16.w),
-              child: Column(
-                children:
-                    products.map((product) {
-                      final isPopular = product == MyProduct.monthly;
-                      final isBestValue = product == MyProduct.yearly;
-
-                      return SubscriptionOptionCard(
-                        title: product.titleKey.tr(),
-                        price: product.price,
-                        productId: product.productId,
-                        isPopular: isPopular,
-                        isBestValue: isBestValue,
-                        onPurchase: _handlePurchase,
-                      );
-                    }).toList(),
-              ),
-            ),
-          ),
-          SizedBox(height: 16.h),
         ],
       ),
     );
   }
-
-  void _handlePurchase(
-    BuildContext context,
-    String productId,
-    String planName,
-  ) {
-    context.read<PurchaseBloc>().add(BuySubscriptionProduct(productId));
-  }
 }
 
-class SubscriptionOptionCard extends StatelessWidget {
-  final String title;
-  final String price;
-  final String productId;
-  final bool isPopular;
-  final bool isBestValue;
-  final void Function(BuildContext context, String productId, String title)
-  onPurchase;
-
-  const SubscriptionOptionCard({
-    super.key,
-    required this.title,
-    required this.price,
-    required this.productId,
-    this.isPopular = false,
-    this.isBestValue = false,
-    required this.onPurchase,
-  });
-
+class _RibbonClipper extends CustomClipper<Path> {
+  const _RibbonClipper();
   @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.only(bottom: 12.h),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8.r),
-        side: BorderSide(
-          color:
-              isPopular ? AppColors.goldenSoft : Theme.of(context).dividerColor,
-          width: isPopular ? 1.5 : 0.5,
-        ),
-      ),
-      elevation: 0,
-      child: ListTile(
-        contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (isPopular || isBestValue)
-              SubscriptionBadge(isPopular: isPopular, isBestValue: isBestValue),
-            SizedBox(height: (isPopular || isBestValue) ? 8.h : 0),
-            Text(title, style: AppTextStyles.merriweatherBold12),
-          ],
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (isBestValue)
-              Text(
-                LocaleKeys.saveDiscount.tr(),
-                style: AppTextStyles.manrope8.copyWith(
-                  color: AppColors.simpleGreen,
-                ),
-              ),
-            Text(
-              LocaleKeys.subscriptionAutoRenew.tr(),
-              style: AppTextStyles.manrope8,
-            ),
-          ],
-        ),
-        trailing: Text(price, style: AppTextStyles.robotoMonoBold14),
-        onTap: () => onPurchase(context, productId, title),
-      ),
-    );
-  }
-}
-
-class SubscriptionBadge extends StatelessWidget {
-  final bool isPopular;
-  final bool isBestValue;
-
-  const SubscriptionBadge({
-    super.key,
-    this.isPopular = false,
-    this.isBestValue = false,
-  });
-
+  Path getClip(Size size) =>
+      Path()
+        ..moveTo(0, 16)
+        ..quadraticBezierTo(0, 0, 16, 0)
+        ..lineTo(size.width, 0)
+        ..lineTo(size.width - 9, size.height / 2)
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
   @override
-  Widget build(BuildContext context) {
-    if (isPopular) {
-      return Container(
-        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
-        decoration: BoxDecoration(
-          color: AppColors.goldenSoft.withValues(alpha: 0.2),
-          borderRadius: BorderRadius.circular(4.r),
-        ),
-        child: Text(
-          LocaleKeys.mostPopularBadge.tr(),
-          style: AppTextStyles.merriweather10.copyWith(
-            color: AppColors.goldenSoft,
-          ),
-        ),
-      );
-    } else if (isBestValue) {
-      return Container(
-        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
-        decoration: BoxDecoration(
-          color: AppColors.greenSoft.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(4.r),
-        ),
-        child: Text(
-          LocaleKeys.bestValueBadge.tr(),
-          style: TextStyle(
-            fontSize: 10.sp,
-            fontWeight: FontWeight.bold,
-            color: AppColors.simpleGreen,
-          ),
-        ),
-      );
-    }
-
-    return const SizedBox.shrink();
-  }
+  bool shouldReclip(_RibbonClipper oldClipper) => false;
 }

@@ -12,6 +12,8 @@ class StudyTheme extends ThemeExtension<StudyTheme> {
     this.heroStart,
     this.heroEnd,
     this.success,
+    this.error,
+    this.selection,
   );
   final Color background,
       surface,
@@ -21,7 +23,9 @@ class StudyTheme extends ThemeExtension<StudyTheme> {
       accent,
       heroStart,
       heroEnd,
-      success;
+      success,
+      error,
+      selection;
 
   static const dark = StudyTheme._(
     Color(0xff11121d),
@@ -33,6 +37,8 @@ class StudyTheme extends ThemeExtension<StudyTheme> {
     Color(0xff35324d),
     Color(0xff242034),
     Color(0xff77d9ae),
+    Color(0xfff3a0a9),
+    Color(0xffedda72),
   );
   static const light = StudyTheme._(
     Color(0xfff5f4f7),
@@ -44,6 +50,8 @@ class StudyTheme extends ThemeExtension<StudyTheme> {
     Color(0xffffead9),
     Color(0xffeae5f5),
     Color(0xff116344),
+    Color(0xff993f50),
+    Color(0xffe5ca48),
   );
   static const buttonText = Color(0xff241c28);
   static const action = LinearGradient(
@@ -86,6 +94,8 @@ class StudyTheme extends ThemeExtension<StudyTheme> {
     Color? heroStart,
     Color? heroEnd,
     Color? success,
+    Color? error,
+    Color? selection,
   }) => StudyTheme._(
     background ?? this.background,
     surface ?? this.surface,
@@ -96,6 +106,8 @@ class StudyTheme extends ThemeExtension<StudyTheme> {
     heroStart ?? this.heroStart,
     heroEnd ?? this.heroEnd,
     success ?? this.success,
+    error ?? this.error,
+    selection ?? this.selection,
   );
   @override
   StudyTheme lerp(StudyTheme? other, double t) {
@@ -111,6 +123,8 @@ class StudyTheme extends ThemeExtension<StudyTheme> {
       mix(heroStart, other.heroStart),
       mix(heroEnd, other.heroEnd),
       mix(success, other.success),
+      mix(error, other.error),
+      mix(selection, other.selection),
     );
   }
 }

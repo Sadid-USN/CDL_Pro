@@ -1,184 +1,173 @@
-import 'package:cdl_pro/core/core.dart';
+import 'package:auto_route/auto_route.dart';
+import 'package:cdl_pro/core/constants/app_logos.dart';
+import 'package:cdl_pro/core/themes/study_theme.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:cdl_pro/presentation/blocs/cdl_tests_bloc/cdl_tests.dart';
 import 'package:cdl_pro/router/routes.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'navigation_utils.dart';
+import 'study_action.dart';
+
+enum _Choice { restart, exit, login }
 
 class ExitConfirmationDialog extends StatelessWidget {
-  final bool resetQuizOnly;
-  const ExitConfirmationDialog({super.key, this.resetQuizOnly = false});
+  const ExitConfirmationDialog({
+    super.key,
+    this.resetQuizOnly = false,
+    required this.guest,
+  });
+  final bool resetQuizOnly, guest;
 
   static Future<void> showAndHandle(
     BuildContext context, {
     bool resetQuizOnly = false,
   }) async {
-    // Достаём данные до async gap
     final bloc = context.read<CDLTestsBloc>();
-    final uid = bloc.uid;
-    final bool isLoggedIn = uid != null;
-
-    final result = await showGeneralDialog<bool>(
+    final guest = bloc.uid == null;
+    final result = await showModalBottomSheet<_Choice>(
       context: context,
-      barrierDismissible: false,
-      barrierLabel: '',
-      transitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (context, anim1, anim2) {
-        return Align(
-          alignment: Alignment.center,
-          child: Material(
-            color: Colors.transparent,
-            child: ScaleTransition(
-              scale: CurvedAnimation(parent: anim1, curve: Curves.easeOutBack),
-              child: ExitConfirmationDialog(resetQuizOnly: resetQuizOnly),
-            ),
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      sheetAnimationStyle:
+          MediaQuery.disableAnimationsOf(context)
+              ? AnimationStyle.noAnimation
+              : null,
+      builder:
+          (_) => ExitConfirmationDialog(
+            resetQuizOnly: resetQuizOnly,
+            guest: guest,
           ),
-        );
-      },
-      transitionBuilder: (context, anim1, anim2, child) {
-        return FadeTransition(opacity: anim1, child: child);
-      },
     );
-
-    final bool confirmed = result ?? false;
-    if (!context.mounted) return;
-
-    if (confirmed) {
-      if (resetQuizOnly) {
-        bloc.add(ResetQuizEvent());
-        return; // без навигации
-      }
-
-      if (isLoggedIn) {
-        bloc.add(SaveQuizProgressEvent());
-        navigateToPage(context, routeName: MainRoute.name, popUntilNamed: true);
-      } else {
-        navigateToPage(context, route: const ProfileRoute(), clearStack: true);
-      }
-    } else {
-      if (!isLoggedIn && !resetQuizOnly) {
-        navigateToPage(context, routeName: MainRoute.name, popUntilNamed: true);
-      }
+    if (!context.mounted || result == null || bloc.isClosed) return;
+    switch (result) {
+      case _Choice.restart:
+        bloc.add(const ResetQuizEvent());
+      case _Choice.login:
+        bloc.add(const SaveQuizProgressEvent());
+        navigateToPage(
+          context,
+          route: const MainRoute(children: [ProfileRoute()]),
+          clearStack: true,
+        );
+      case _Choice.exit:
+        bloc.add(const SaveQuizProgressEvent());
+        context.router.pop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final uid = context.read<CDLTestsBloc>().uid;
-    final bool isLoggedIn = uid != null;
-
-    late final String titleText;
-    late final String descriptionText;
-    late final String confirmText;
-    late final String cancelText;
-    late final IconData icon;
-
-    if (resetQuizOnly) {
-      // Сценарий сброса викторины
-      icon = Icons.refresh_rounded;
-      titleText = LocaleKeys.resetQuiz.tr();
-      descriptionText =
-          LocaleKeys.areYouSureYouWantToRestartQuiz
-              .tr(); // "Вы уверены, что хотите начать викторину с начала?"
-      confirmText = LocaleKeys.yes.tr();
-      cancelText = LocaleKeys.no.tr();
-    } else if (isLoggedIn) {
-      // Сценарий выхода залогиненного пользователя
-      icon = Icons.exit_to_app_rounded;
-      titleText = LocaleKeys.exit.tr();
-      descriptionText = LocaleKeys.areYouSureYouWantToExit.tr();
-      confirmText = LocaleKeys.yes.tr();
-      cancelText = LocaleKeys.no.tr();
-    } else {
-      // Сценарий выхода незалогиненного пользователя
-      icon = Icons.exit_to_app_rounded;
-      titleText = LocaleKeys.dontLoseProgress.tr();
-      descriptionText = ''; // можно без подзаголовка
-      confirmText = LocaleKeys.login.tr();
-      cancelText = LocaleKeys.exit.tr();
-    }
-
+    final colors = StudyTheme.of(context);
+    void close([_Choice? choice]) => Navigator.of(context).pop(choice);
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 20.w),
-      padding: EdgeInsets.all(20.w),
+      constraints: const BoxConstraints(maxWidth: 600),
       decoration: BoxDecoration(
-        color: AppColors.lightBackground,
-        borderRadius: BorderRadius.circular(20.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        gradient: colors.card,
+        border: Border.all(color: colors.outline),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 50.sp, color: AppColors.lightPrimary),
-          SizedBox(height: 16.h),
-          Text(
-            titleText,
-            style: AppTextStyles.merriweatherBold16.copyWith(
-              color: AppColors.softBlack,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          if (descriptionText.isNotEmpty) ...[
-            SizedBox(height: 8.h),
-            Text(
-              descriptionText,
-              style: AppTextStyles.merriweather12.copyWith(
-                color: AppColors.greyshade600,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-          SizedBox(height: 24.h),
-          Row(
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(context).pop(false),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.lightPrimary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
+              Container(
+                height: 4,
+                width: 48,
+                decoration: BoxDecoration(
+                  color: colors.muted.withValues(alpha: .5),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: colors.panel(highlighted: true, radius: 40),
+                child: StudyIcon(
+                  resetQuizOnly ? AppLogos.retry : AppLogos.pause,
+                  colors.accent,
+                  size: 34,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                context.tr(
+                  resetQuizOnly
+                      ? LocaleKeys.restartTitle
+                      : LocaleKeys.quizLeaveTitle,
+                ),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  inherit: false,
+                  fontSize: 23,
+                  fontWeight: FontWeight.w800,
+                  color: colors.text,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                context.tr(
+                  resetQuizOnly
+                      ? LocaleKeys.restartWarning
+                      : guest
+                      ? LocaleKeys.dontLoseProgress
+                      : LocaleKeys.quizLeaveBody,
+                ),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  inherit: false,
+                  fontSize: 16,
+                  height: 1.4,
+                  color: colors.muted,
+                ),
+              ),
+              const SizedBox(height: 26),
+              StudyPrimaryButton(
+                title: context.tr(
+                  resetQuizOnly
+                      ? LocaleKeys.startAgain
+                      : guest
+                      ? LocaleKeys.login
+                      : LocaleKeys.quizContinue,
+                ),
+                onTap:
+                    () => close(
+                      resetQuizOnly
+                          ? _Choice.restart
+                          : guest
+                          ? _Choice.login
+                          : null,
                     ),
-                    padding: EdgeInsets.symmetric(vertical: 12.h),
-                  ),
-                  child: Text(
-                    cancelText,
-                    style: AppTextStyles.bold12.copyWith(
-                      color: AppColors.lightBackground,
+              ),
+              const SizedBox(height: 10),
+              StudyOutlineButton(
+                title: context.tr(
+                  resetQuizOnly ? LocaleKeys.cancel : LocaleKeys.exit,
+                ),
+                onTap: () => close(resetQuizOnly ? null : _Choice.exit),
+              ),
+              if (guest && !resetQuizOnly)
+                StudyAction(
+                  onTap: () => close(),
+                  child: Center(
+                    child: Text(
+                      context.tr(LocaleKeys.quizContinue),
+                      style: TextStyle(
+                        inherit: false,
+                        fontSize: 15,
+                        color: colors.text,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(true),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.lightPrimary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                    padding: EdgeInsets.symmetric(vertical: 12.h),
-                  ),
-                  child: Text(
-                    confirmText,
-                    style: AppTextStyles.bold12.copyWith(
-                      color: AppColors.lightBackground,
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

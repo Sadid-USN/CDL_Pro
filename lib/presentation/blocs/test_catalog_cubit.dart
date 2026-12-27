@@ -36,6 +36,12 @@ class TestCatalogCubit extends Cubit<CatalogState> {
 
   void retry() {
     if (state is CatalogLoading || isClosed) return;
+    if (state case CatalogReady(:final data) when data.model != null) {
+      // Refresh in place. Only a language switch must discard the current model.
+      unawaited(_subscription.cancel());
+      _listen(refresh: true);
+      return;
+    }
     restart();
   }
 
@@ -45,16 +51,20 @@ class TestCatalogCubit extends Cubit<CatalogState> {
     _listen();
   }
 
-  void _listen() {
+  void _listen({bool refresh = false}) {
     final generation = ++_generation;
     bool active() => !isClosed && _generation == generation;
-    final load = fallback;
+    final load = refresh ? null : fallback;
     var pending = load != null;
     var failed = false;
     _subscription = _source().listen(
       (snapshot) {
         if (!active()) return;
-        if (snapshot.cached && snapshot.model == null && load != null) return;
+        if (snapshot.cached &&
+            snapshot.model == null &&
+            (refresh || load != null)) {
+          return;
+        }
         emit(CatalogReady(snapshot));
       },
       onError: (Object error) {

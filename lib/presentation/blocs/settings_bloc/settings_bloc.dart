@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'dart:async';
 import 'dart:convert';
 import 'package:cdl_pro/core/extensions/app_data_typex.dart';
@@ -11,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../test_catalog_cubit.dart';
+import '../inspection_cubit.dart';
 import 'settings_event.dart';
 import 'settings_state.dart';
 
@@ -19,14 +21,7 @@ class SettingsBloc extends Bloc<AbstractSettingsEvent, SettingsState> {
   final SharedPreferences prefs;
 
   SettingsBloc(this._catalog, {required this.prefs})
-    : super(
-        SettingsState.initial().copyWith(
-          isDarkMode: prefs.getBool('themeMode') ?? false,
-          selectedLang: _getLanguageEnum(
-            prefs.getString('selectedLang') ?? 'en',
-          ),
-        ),
-      ) {
+    : super(_initialState(prefs)) {
     on<LoadSavedLanguage>(_onLoadSavedLanguage);
     on<ChangeLanguage>(_onChangeLanguage);
     on<UploadData>(_onUploadData);
@@ -83,6 +78,11 @@ class SettingsBloc extends Bloc<AbstractSettingsEvent, SettingsState> {
   Stream<CatalogSnapshot> watchTests(AppLanguage language) =>
       StudyCatalogRepository.testsFrom(_catalog.watch(_testsType(language)));
 
+  Stream<InspectionSnapshot> watchInspection() =>
+      StudyCatalogRepository.inspectionFrom(
+        _catalog.watch(AppDataType.tripInseption),
+      );
+
   void _onChangeType(ChangeType event, Emitter<SettingsState> emit) {
     final type =
         event.newType == AppDataType.cdlTests
@@ -97,7 +97,8 @@ class SettingsBloc extends Bloc<AbstractSettingsEvent, SettingsState> {
   }
 
   void _onChangeTheme(ChangeTheme event, Emitter<SettingsState> emit) async {
-    final newThemeMode = !state.isDarkMode;
+    final newThemeMode = event.isDarkMode;
+    if (state.isDarkMode == newThemeMode) return;
     await prefs.setBool('themeMode', newThemeMode);
     emit(state.copyWith(isDarkMode: newThemeMode));
   }
@@ -115,22 +116,29 @@ class SettingsBloc extends Bloc<AbstractSettingsEvent, SettingsState> {
     LoadSavedLanguage event,
     Emitter<SettingsState> emit,
   ) {
-    final savedLang = prefs.getString('selectedLang');
-    if (savedLang != null) {
-      final selectedType = _getLanguageEnum(savedLang);
-      emit(state.copyWith(selectedLang: selectedType));
-    }
+    _applyLanguage(_initialState(prefs).selectedLang, emit);
+  }
+
+  void _applyLanguage(AppLanguage language, Emitter<SettingsState> emit) {
+    final type =
+        state.selectedType.isTests ? _testsType(language) : state.selectedType;
+    emit(
+      state.copyWith(
+        selectedLang: language,
+        selectedType: type,
+        collectionStream: _catalog.watch(type),
+      ),
+    );
   }
 
   void _onChangeLanguage(
     ChangeLanguage event,
     Emitter<SettingsState> emit,
   ) async {
-    if (state.selectedLang == event.newLanguage) return;
-
     await prefs.setString('selectedLang', getLanguageCode(event.newLanguage));
-    emit(state.copyWith(selectedLang: event.newLanguage));
-    add(const LoadData());
+    if (state.selectedLang != event.newLanguage) {
+      _applyLanguage(event.newLanguage, emit);
+    }
   }
 
   Future<void> _onUploadData(
@@ -213,25 +221,24 @@ class SettingsBloc extends Bloc<AbstractSettingsEvent, SettingsState> {
     }
   }
 
-  /// Получение локализованного названия языка
-  String getSelectedLangTitle(AppLanguage language) {
-    switch (language) {
-      case AppLanguage.english:
-        return 'English';
-      case AppLanguage.russian:
-        return 'Русский';
-      case AppLanguage.ukrainian:
-        return 'Українська';
-      case AppLanguage.spanish:
-        return 'Español';
-    }
+  static SettingsState _initialState(SharedPreferences prefs) {
+    final saved = prefs.getString('selectedLang');
+    final codes = [
+      if (saved != null) saved.split(RegExp('[-_]')).first.toLowerCase(),
+      for (final locale in WidgetsBinding.instance.platformDispatcher.locales)
+        locale.languageCode,
+    ];
+    final language =
+        codes
+            .expand((code) => AppLanguage.values.where((l) => l.code == code))
+            .firstOrNull ??
+        AppLanguage.english;
+    return SettingsState.initial().copyWith(
+      isDarkMode: prefs.getBool('themeMode') ?? false,
+      selectedLang: language,
+      selectedType: _testsType(language),
+    );
   }
-
-  static AppLanguage _getLanguageEnum(String code) =>
-      AppLanguage.values.firstWhere(
-        (language) => language.code == code,
-        orElse: () => AppLanguage.english,
-      );
 
   static String getLanguageCode(AppLanguage language) => language.code;
 }

@@ -154,6 +154,25 @@ void main() {
       await source.close();
     },
   );
+  test('refresh keeps the offline catalog until the server responds', () async {
+    final first = StreamController<CatalogSnapshot>(sync: true);
+    final next = StreamController<CatalogSnapshot>(sync: true);
+    var source = first;
+    final cubit = TestCatalogCubit(() => source.stream);
+    addTearDown(cubit.close);
+    final model = StudyCatalogRepository.decodeTests([data])!;
+    first.add((model: model, cached: true));
+    source = next;
+    cubit.retry();
+    expect(first.hasListener, isFalse);
+    expect((cubit.state as CatalogReady).data.model, same(model));
+    next.add((model: null, cached: true));
+    expect((cubit.state as CatalogReady).data.model, same(model));
+    next.add((model: model, cached: false));
+    expect((cubit.state as CatalogReady).data.cached, isFalse);
+    await first.close();
+    await next.close();
+  });
   test('retry replaces the failed subscription only once', () async {
     final streams = <StreamController<CatalogSnapshot>>[];
     final cubit = TestCatalogCubit(() {

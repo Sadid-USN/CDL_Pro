@@ -1,3 +1,4 @@
+import 'package:cdl_pro/presentation/blocs/cdl_tests_bloc/cdl_tests.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:cdl_pro/core/themes/study_theme.dart';
 import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
@@ -15,6 +16,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 
+import '../category_labels.dart';
 import '../widgets/catalog_header.dart';
 import '../widgets/question_grid.dart';
 
@@ -59,50 +61,66 @@ class QuestionListView extends StatelessWidget {
                 child: BlocProvider(
                   key: ValueKey((uid, language, block)),
                   create:
-                      (_) => QuestionListCubit(
+                      (_) => QuestionListCubit.forAccount(
                         block,
-                        uid == null
-                            ? null
-                            : () => GetIt.I<QuizProgressRepository>().load((
-                              uid: uid,
-                              language: language,
-                              category: category,
-                              quizId: legacyQuizId(block.questions, category),
-                            )),
+                        GetIt.I<QuizProgressRepository>(),
+                        (
+                          uid: uid,
+                          language: language,
+                          category: category,
+                          quizId: legacyQuizId(block.questions, category),
+                        ),
                       ),
-                  child: BlocBuilder<QuestionListCubit, QuestionListState>(
-                    builder:
-                        (context, state) => switch (state) {
-                          QuestionsLoading() => const Center(
-                            child: CdlProLoader(),
-                          ),
-                          QuestionsFailed() => Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  context.tr(LocaleKeys.progressUnavailable),
-                                  style: TextStyle(
-                                    inherit: false,
-                                    color: StudyTheme.of(context).text,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                                StudyPrimaryButton(
-                                  title: context.tr(LocaleKeys.catalogRetry),
-                                  onTap:
-                                      context.read<QuestionListCubit>().refresh,
-                                ),
-                              ],
+                  child: BlocListener<CDLTestsBloc, AbstractCDLTestsState>(
+                    listener: (context, state) {
+                      if (context.read<CDLTestsBloc>().isCurrentAttempt(uid)) {
+                        context.read<QuestionListCubit>().onQuizState(state);
+                      }
+                    },
+                    child: BlocBuilder<QuestionListCubit, QuestionListState>(
+                      builder:
+                          (context, state) => switch (state) {
+                            QuestionsLoading() => const Center(
+                              child: CdlProLoader(),
                             ),
-                          ),
-                          QuestionsReady() => QuestionGrid(
-                            block: block,
-                            title: title,
-                            progress: state,
-                            onOpen: (index) => _open(context, index),
-                          ),
-                        },
+                            QuestionsFailed() => Center(
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      context.tr(
+                                        LocaleKeys.progressUnavailable,
+                                      ),
+                                      style: TextStyle(
+                                        inherit: false,
+                                        color: StudyTheme.of(context).text,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    StudyPrimaryButton(
+                                      title: context.tr(
+                                        LocaleKeys.catalogRetry,
+                                      ),
+                                      onTap:
+                                          context
+                                              .read<QuestionListCubit>()
+                                              .refresh,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            QuestionsReady() => QuestionGrid(
+                              block: block,
+                              title: englishCategoryTitle(category),
+                              progress: state,
+                              onOpen: (index) => _open(context, index),
+                            ),
+                          },
+                    ),
                   ),
                 ),
               ),
@@ -118,7 +136,6 @@ class QuestionListView extends StatelessWidget {
         !context.read<PurchaseBloc>().state.isPremium) {
       return;
     }
-    final cubit = context.read<QuestionListCubit>();
     await context.router.push(
       QuizRoute(
         chapterTitle: title,
@@ -129,6 +146,5 @@ class QuestionListView extends StatelessWidget {
         model: model,
       ),
     );
-    if (context.mounted) await cubit.refresh();
   }
 }

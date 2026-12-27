@@ -44,38 +44,96 @@ void main() {
   });
 
   test(
-    'old quiz keys and cached responses still restore without a network read',
+    'opened question IDs are local to the account, language and quiz',
     () async {
-      user.setUid('fixture');
-      final id =
-          'hazMat_${questions.first.question.hashCode}_${questions.last.question.hashCode}_10';
-      expect(bloc.generateQuizIdForQuestions(questions, 'hazMat'), id);
-      final key = 'fixture_hazMat_$id';
-      await prefs.setInt('${key}_currentPage', 3);
-      await prefs.setInt('${key}_elapsedTime', 41);
-      await prefs.setString('${key}_language', 'uk');
-      await prefs.setString(
-        '${key}_userAnswers',
-        jsonEncode({'prompt-1': 'b'}),
+      final repo = QuizProgressRepositoryImpl(prefs, _NoNetwork());
+      const key = (
+        uid: 'fixture',
+        category: 'hazMat',
+        language: 'en',
+        quizId: 'quiz',
       );
-      final restored = bloc.timerStream.firstWhere((d) => d.inSeconds == 41);
-      final state = await send(
-        bloc,
-        LoadQuizEvent(questions, subcategory: 'hazMat'),
+      await repo.saveOpenedQuestions(key, {'q1', 'q4'});
+      expect(
+        QuizProgressRepositoryImpl(prefs, _NoNetwork()).openedQuestions(key),
+        {'q1', 'q4'},
       );
-      expect(state.currentPage, 3);
-      expect(state.userAnswers, {'prompt-1': 'b'});
-      expect(await restored, const Duration(seconds: 41));
-      final selected = await send(
-        bloc,
-        LoadQuizEvent(questions, subcategory: 'hazMat', initialQuestionId: '7'),
+      expect(
+        repo.openedQuestions((
+          uid: 'second',
+          category: 'hazMat',
+          language: 'en',
+          quizId: 'quiz',
+        )),
+        isEmpty,
       );
-      expect(selected.currentPage, 7);
-      expect(selected.userAnswers, state.userAnswers);
-      expect(selected.allQuestions, questions);
-      expect(bloc.elapsed.inSeconds, 41);
+      expect(
+        repo.openedQuestions((
+          uid: 'fixture',
+          category: 'hazMat',
+          language: 'ru',
+          quizId: 'quiz',
+        )),
+        isEmpty,
+      );
+      expect(
+        repo.openedQuestions((
+          uid: 'fixture',
+          category: 'hazMat',
+          language: 'en',
+          quizId: 'other',
+        )),
+        isEmpty,
+      );
+      expect(repo.cached(key), isNull);
     },
   );
+  test(
+    'question list distinguishes an unavailable read from a new attempt',
+    () async {
+      final repo = QuizProgressRepositoryImpl(prefs, _NoNetwork());
+      const key = (
+        uid: 'fixture',
+        category: 'hazMat',
+        language: 'en',
+        quizId: 'quiz',
+      );
+      await expectLater(
+        repo.readProgress(key),
+        throwsA(isA<UnimplementedError>()),
+      );
+      await prefs.setInt('fixture_hazMat_quiz_currentPage', 1);
+      expect((await repo.readProgress(key))?.page, 1);
+    },
+  );
+
+  test('legacy attempts still restore with their saved language', () async {
+    user.setUid('fixture');
+    final id =
+        'hazMat_${questions.first.question.hashCode}_${questions.last.question.hashCode}_10';
+    expect(bloc.generateQuizIdForQuestions(questions, 'hazMat'), id);
+    final key = 'fixture_hazMat_$id';
+    await prefs.setInt('${key}_currentPage', 3);
+    await prefs.setInt('${key}_elapsedTime', 41);
+    await prefs.setString('${key}_language', 'uk');
+    await prefs.setString('${key}_userAnswers', jsonEncode({'prompt-1': 'b'}));
+    final restored = bloc.timerStream.firstWhere((d) => d.inSeconds == 41);
+    final state = await send(
+      bloc,
+      LoadQuizEvent(questions, subcategory: 'hazMat'),
+    );
+    expect(state.currentPage, 3);
+    expect(state.userAnswers, {'prompt-1': 'b'});
+    expect(await restored, const Duration(seconds: 41));
+    final selected = await send(
+      bloc,
+      LoadQuizEvent(questions, subcategory: 'hazMat', initialQuestionId: '7'),
+    );
+    expect(selected.currentPage, 7);
+    expect(selected.userAnswers, state.userAnswers);
+    expect(selected.allQuestions, questions);
+    expect(bloc.elapsed.inSeconds, 41);
+  });
 
   test(
     'starting at the end returns to skipped questions before finishing',

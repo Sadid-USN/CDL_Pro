@@ -6,15 +6,9 @@ abstract class PurchaseEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-
-
 class InitializePurchase extends PurchaseEvent {}
 
-
-
 class RestorePurchase extends PurchaseEvent {}
-class CancelLoading extends PurchaseEvent {}
-
 
 class BuyNonConsumableProduct extends PurchaseEvent {
   final String productId;
@@ -29,7 +23,6 @@ class BuySubscriptionProduct extends PurchaseEvent {
   BuySubscriptionProduct(this.productId);
 }
 
-
 class HandlePurchaseUpdate extends PurchaseEvent {
   final List<PurchaseDetails> purchases;
   HandlePurchaseUpdate(this.purchases);
@@ -38,6 +31,4 @@ class HandlePurchaseUpdate extends PurchaseEvent {
   List<Object?> get props => [purchases];
 }
 
-/// 🔄 Новый event
 class CheckPastPurchases extends PurchaseEvent {}
-

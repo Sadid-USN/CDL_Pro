@@ -1,12 +1,16 @@
 import 'package:package_info_plus/package_info_plus.dart';
+import 'diagnostics.dart';
 
-class AppVersionUtil {
+abstract final class AppVersionUtil {
   static Future<String> getAppVersion() async {
     try {
-      final packageInfo = await PackageInfo.fromPlatform();
-      return packageInfo.version;
-    } catch (e) {
-      return '1.0.0'; // fallback version
+      final info = await PackageInfo.fromPlatform();
+      return info.buildNumber.isEmpty
+          ? info.version
+          : '${info.version} (${info.buildNumber})';
+    } catch (error) {
+      reportFailure('Read installed version', error);
+      return '—';
     }
   }
 }

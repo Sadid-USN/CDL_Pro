@@ -38,7 +38,19 @@ class AnswerRoadSignQuestionEvent extends AbstractRoadSignEvent {
   List<Object?> get props => [signId, language, selectedOption];
 }
 
-class NextSignEvent extends AbstractRoadSignEvent {}
+class SelectSignOption extends AbstractRoadSignEvent {
+  const SelectSignOption(this.signId, this.language, this.letter);
+  final String signId, language, letter;
+  @override
+  List<Object?> get props => [signId, language, letter];
+}
+
+class NextSignEvent extends AbstractRoadSignEvent {
+  const NextSignEvent(this.signId, this.language);
+  final String signId, language;
+  @override
+  List<Object?> get props => [signId, language];
+}
 
 class PreviousSignEvent extends AbstractRoadSignEvent {}
 

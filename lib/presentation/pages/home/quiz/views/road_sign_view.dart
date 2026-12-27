@@ -1,265 +1,211 @@
+import 'package:cdl_pro/core/utils/quiz_feedback.dart';
+import 'package:cdl_pro/core/themes/study_theme.dart';
 import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
-import 'package:cdl_pro/core/extensions/extensions.dart';
-import 'package:cdl_pro/core/utils/utils.dart';
-import 'package:cdl_pro/domain/models/models.dart';
+import 'package:cdl_pro/core/utils/enums.dart';
+import 'package:cdl_pro/core/utils/study_action.dart';
+import 'package:cdl_pro/data/impl/study_catalog_repository.dart';
+import 'package:cdl_pro/domain/models/road_sign_model.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:cdl_pro/presentation/blocs/road_sign_bloc/road_sign.dart';
-import 'package:cdl_pro/presentation/blocs/settings_bloc/settings.dart';
-import 'package:cdl_pro/presentation/pages/home/quiz/widgets/widgets.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import '../widgets/catalog_header.dart';
+import '../widgets/road_sign_catalog.dart';
+import '../widgets/road_sign_quiz_card.dart';
 
-class RoadSignView extends StatelessWidget {
-  final List<QueryDocumentSnapshot> docs;
-
-  const RoadSignView({super.key, required this.docs});
-
-  List<RoadSignModel> _processDocs(List<QueryDocumentSnapshot> docs) {
-    if (docs.isEmpty) return [];
-    final data = docs.first.data() as Map<String, dynamic>;
-    final signsMap = data['signs'] as Map<String, dynamic>? ?? {};
-    return signsMap.entries.map((entry) {
-        final value = entry.value as Map<String, dynamic>;
-        return RoadSignModel.fromJson(entry.key, value);
-      }).toList()
-      ..sort((a, b) => int.parse(a.id).compareTo(int.parse(b.id)));
-  }
+class RoadSignView extends HookWidget {
+  const RoadSignView({super.key, required this.source, required this.onBack});
+  final Stream<QuerySnapshot>? source;
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
-    final signs = _processDocs(docs);
-
-    if (signs.isEmpty) {
-      return const Center(child: Text('No signs available'));
+    final retry = useState(0);
+    final stream = useMemoized(
+      () => source == null ? null : StudyCatalogRepository.signsFrom(source!),
+      [source, retry.value],
+    );
+    final snapshot = useStream(stream, preserveState: false);
+    final data = snapshot.data;
+    if (data == null || data.signs.isEmpty) {
+      return Column(
+        children: [
+          CatalogHeader(
+            title: context.tr(LocaleKeys.roadSigns),
+            onBack: onBack,
+          ),
+          Expanded(
+            child: Center(
+              child:
+                  snapshot.hasError || data != null
+                      ? SingleChildScrollView(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            Text(
+                              context.tr(
+                                snapshot.hasError
+                                    ? LocaleKeys.signsError
+                                    : LocaleKeys.noSigns,
+                              ),
+                              style: TextStyle(
+                                color: StudyTheme.of(context).text,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            StudyOutlineButton(
+                              title: context.tr(LocaleKeys.catalogRetry),
+                              onTap: () => retry.value++,
+                            ),
+                          ],
+                        ),
+                      )
+                      : const CdlProLoader(),
+            ),
+          ),
+        ],
+      );
     }
-
-    final bloc = context.read<RoadSignBloc>();
-
-    bloc
-      ..add(LoadSavedAnswersEvent())
-      ..add(LoadRoadSignsEvent(signs));
-
-    return BlocBuilder<SettingsBloc, SettingsState>(
-      builder: (context, settingsState) {
-        return BlocBuilder<RoadSignBloc, RoadSignState>(
-          builder: (context, state) {
-            return Column(
-              children: [
-                // Переключатель режимов
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: GestureDetector(
-                    onTap: () {
-                      context.read<RoadSignBloc>().add(
-                        ToggleModeEvent(!state.isQuizMode),
-                      );
-                    },
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final double totalWidth = constraints.maxWidth;
-                        final double itemWidth = totalWidth / 2;
-
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeInOut,
-                          width:
-                              double.infinity, // тянем на всю доступную ширину
-                          height: 50,
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade300,
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                          child: Stack(
-                            children: [
-                              // Сдвигающаяся подсветка
-                              AnimatedAlign(
-                                duration: const Duration(milliseconds: 300),
-                                curve: Curves.easeInOut,
-                                alignment:
-                                    state.isQuizMode
-                                        ? Alignment.centerRight
-                                        : Alignment.centerLeft,
-                                child: Container(
-                                  width: itemWidth,
-                                  height: double.infinity,
-                                  decoration: BoxDecoration(
-                                    color: Colors.blue,
-                                    borderRadius: BorderRadius.circular(30),
-                                  ),
-                                ),
-                              ),
-                              // Тексты
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Center(
-                                      child: Text(
-                                        LocaleKeys.listOfSigns.tr(),
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color:
-                                              !state.isQuizMode
-                                                  ? Colors.white
-                                                  : Colors.black87,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Center(
-                                      child: Text(
-                                        LocaleKeys.quiz.tr(),
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color:
-                                              state.isQuizMode
-                                                  ? Colors.white
-                                                  : Colors.black87,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-
-                // Отображение в зависимости от режима
-                Expanded(
-                  child:
-                      state.isQuizMode
-                          ? _buildQuizMode(
-                            context,
-                            state,
-                            settingsState.selectedLang,
-                          )
-                          : _buildListMode(
-                            context,
-                            state,
-                            settingsState.selectedLang,
-                          ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    return RoadSignContent(
+      signs: data.signs,
+      cached: data.cached,
+      onBack: onBack,
     );
   }
+}
 
-  // Режим викторины
-  Widget _buildQuizMode(
-    BuildContext context,
-    RoadSignState state,
-    AppLanguage selectedLanguage,
-  ) {
-    if (state.signs.isEmpty) {
-      return const Center(child: Text('No signs available'));
+class RoadSignContent extends HookWidget {
+  const RoadSignContent({
+    super.key,
+    required this.signs,
+    required this.cached,
+    required this.onBack,
+  });
+  final List<RoadSignModel> signs;
+  final bool cached;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.watch<RoadSignBloc>();
+    useEffect(() {
+      bloc.add(LoadRoadSignsEvent(signs));
+      return null;
+    }, [bloc, signs]);
+    useEffect(() {
+      bloc.add(LoadSavedAnswersEvent());
+      return null;
+    }, [bloc]);
+    final state = bloc.state;
+    final language = context.locale.languageCode;
+    final search = useTextEditingController();
+    final query = useListenable(search).text.trim().toLowerCase();
+    final detail = useState<String?>(null);
+    final colors = StudyTheme.of(context);
+    if (state.signs.isEmpty) return const Center(child: CdlProLoader());
+    final filtered =
+        state.signs.where((s) {
+          final name = s.quiz[language]?.signName ?? '';
+          return query.isEmpty ||
+              name.toLowerCase().contains(query) ||
+              (s.quiz['en']?.signName.toLowerCase().contains(query) ?? false);
+        }).toList();
+    final index = filtered.indexWhere((sign) => sign.id == detail.value);
+    final mode =
+        state.isQuizMode
+            ? RoadSignScreenMode.quiz
+            : index < 0
+            ? RoadSignScreenMode.list
+            : RoadSignScreenMode.detail;
+    void back() {
+      switch (mode) {
+        case RoadSignScreenMode.list:
+          onBack();
+        case RoadSignScreenMode.detail:
+          detail.value = null;
+        case RoadSignScreenMode.quiz:
+          bloc.add(const ToggleModeEvent(false));
+      }
     }
 
-    final sign = state.signs[state.currentIndex];
-    final quiz = sign.quiz[selectedLanguage.code];
-    if (quiz == null) {
-      return Center(
-        child: Text('No quiz available for ${selectedLanguage.code}'),
+    Widget quiz() {
+      final sign = state.signs[state.currentIndex];
+      final question = sign.quiz[language];
+      if (question == null) {
+        return Center(child: Text(context.tr(LocaleKeys.signsError)));
+      }
+      final answer = sign.displayLetter(state.userAnswers[sign.id]?[language]);
+      return BlocListener<RoadSignBloc, RoadSignState>(
+        listenWhen:
+            (a, b) =>
+                a.pending != null &&
+                a.userAnswers[sign.id]?[language] == null &&
+                b.userAnswers[sign.id]?[language] != null,
+        listener:
+            (context, next) => QuizFeedback.answer(
+              correct:
+                  sign.displayLetter(next.userAnswers[sign.id]?[language]) ==
+                  question.correctAnswer,
+            ),
+        child: RoadSignQuizCard(
+          key: ValueKey(sign.id),
+          onPressed: () {
+            bloc.add(ResetQuizEvent());
+          },
+          state: state,
+          sign: sign,
+          quiz: question,
+          userAnswer: answer,
+          isAnswered: answer != null,
+          language: language,
+        ),
       );
     }
 
-    final userAnswer = state.userAnswers[sign.id]?[selectedLanguage.code];
-    final isAnswered = userAnswer != null;
-
-    return RoadSignQuizCard(
-      onPressed: () {
-        context.read<RoadSignBloc>().add(ResetQuizEvent());
-        Navigator.of(context).pop();
+    return PopScope<void>(
+      canPop: mode == RoadSignScreenMode.list,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) back();
       },
-      state: state,
-      sign: sign,
-      quiz: quiz,
-      userAnswer: userAnswer,
-      isAnswered: isAnswered,
-      language: selectedLanguage.code,
-    );
-  }
-
-  // В режиме списка знаков
-  Widget _buildListMode(
-    BuildContext context,
-    RoadSignState state,
-    AppLanguage selectedLanguage,
-  ) {
-    return ListView.builder(
-      itemCount: state.signs.length,
-      itemBuilder: (context, index) {
-        final sign = state.signs[index];
-        final quiz = sign.quiz[selectedLanguage.code];
-        final title = quiz?.signName ?? 'No title';
-
-        // Получаем ответ пользователя и проверяем его правильность
-        final userAnswer = state.userAnswers[sign.id]?[selectedLanguage.code];
-        final isAnswered = userAnswer != null;
-        final isCorrect = isAnswered && userAnswer == quiz?.correctAnswer;
-
-        return Card(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              children: [
-                // Изображение знака с обработкой ошибок
-                SizedBox(
-                  width: 60,
-                  height: 60,
-                  child:
-                      sign.imageUrl.isNotEmpty
-                          ? Image.network(
-                            sign.imageUrl,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Icon(
-                                Icons.broken_image,
-                                color: Colors.grey,
-                                size: 40,
-                              );
-                            },
-                            frameBuilder: CdlProLoader.imageFrame,
-                            loadingBuilder: CdlProLoader.imageBuilder,
-                          )
-                          : const Icon(
-                            Icons.error_outline,
-                            color: Colors.grey,
-                            size: 40,
-                          ),
-                ),
-                const SizedBox(width: 16),
-
-                // Название знака
-                Expanded(
-                  child: Text(title, style: const TextStyle(fontSize: 16)),
-                ),
-
-                // Индикатор ответа
-                if (isAnswered)
-                  isCorrect
-                      ? const Icon(Icons.check_circle, color: Colors.green)
-                      : const Icon(Icons.close, color: Colors.red),
-              ],
+      child: Column(
+        children: [
+          CatalogHeader(title: context.tr(LocaleKeys.roadSigns), onBack: back),
+          if (cached)
+            Text(
+              context.tr(LocaleKeys.catalogCached),
+              style: TextStyle(color: colors.muted),
             ),
+          Expanded(
+            child: switch (mode) {
+              RoadSignScreenMode.quiz => quiz(),
+              RoadSignScreenMode.detail => RoadSignDetail(
+                sign: filtered[index],
+                onNext:
+                    index + 1 < filtered.length
+                        ? () => detail.value = filtered[index + 1].id
+                        : null,
+                onBack: back,
+              ),
+              RoadSignScreenMode.list => RoadSignCatalog(
+                signs: filtered,
+                search: search,
+                answers: state.userAnswers,
+                onSelect: (id) {
+                  FocusScope.of(context).unfocus();
+                  detail.value = id;
+                },
+                onPractice: () {
+                  FocusScope.of(context).unfocus();
+                  bloc.add(const ToggleModeEvent(true));
+                },
+              ),
+            },
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

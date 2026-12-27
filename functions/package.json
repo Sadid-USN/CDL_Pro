@@ -1,0 +1,19 @@
+{
+  "name": "cdl-premium",
+  "private": true,
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@apple/app-store-server-library": "^4.0.0",
+    "firebase-admin": "^14.7.0",
+    "firebase-functions": "^7.4.1",
+    "google-auth-library": "^11.4.1"
+  },
+  "overrides": {
+    "@firebase/database-types": "1.0.22"
+  }
+}

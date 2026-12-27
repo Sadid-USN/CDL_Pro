@@ -1,0 +1,7 @@
+{
+  "functions": [{
+    "source": "functions",
+    "codebase": "premium",
+    "ignore": ["node_modules", ".git", "*.log", "test", ".secret*", "*.p8"]
+  }]
+}

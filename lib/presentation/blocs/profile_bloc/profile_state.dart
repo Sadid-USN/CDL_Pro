@@ -10,7 +10,7 @@ class ProfileState extends Equatable {
   final FirebaseAuthErrorType? errorMessage;
   final bool isNewUser;
   final bool rememberMe;
-  final bool obscurePassword;
+  final bool resetSent;
 
   const ProfileState({
     this.user,
@@ -19,8 +19,10 @@ class ProfileState extends Equatable {
     this.errorMessage,
     this.isNewUser = true,
     this.rememberMe = false,
-    this.obscurePassword = true,
+    this.resetSent = false,
   });
+
+  User? get signedInUser => user?.isAnonymous == false ? user : null;
 
   ProfileState copyWith({
     User? user,
@@ -32,7 +34,7 @@ class ProfileState extends Equatable {
     bool? isNewUser,
     AbstractProfileEvent? lastEvent,
     bool? rememberMe,
-    bool? obscurePassword,
+    bool? resetSent,
     bool? shouldClearLoginFields,
   }) {
     return ProfileState(
@@ -42,7 +44,7 @@ class ProfileState extends Equatable {
       isLoading: isLoading ?? this.isLoading,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
       isNewUser: isNewUser ?? this.isNewUser,
-      obscurePassword: obscurePassword ?? this.obscurePassword,
+      resetSent: resetSent ?? (clearError ? false : this.resetSent),
     );
   }
 
@@ -54,6 +56,6 @@ class ProfileState extends Equatable {
     isNewUser,
     rememberMe,
     savedEmail,
-    obscurePassword,
+    resetSent,
   ];
 }

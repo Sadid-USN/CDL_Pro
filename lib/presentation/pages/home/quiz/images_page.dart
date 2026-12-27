@@ -1,3 +1,4 @@
+import 'package:cdl_pro/core/utils/haptic_service.dart';
 import 'package:cdl_pro/core/utils/cdl_pro_loader.dart';
 import 'package:cdl_pro/generated/locale_keys.g.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -37,9 +38,9 @@ class _ImagesPageState extends State<ImagesPage> {
         title: Text(LocaleKeys.gallery.tr()),
         centerTitle: true,
         leading: IconButton(
-          onPressed: () {
+          onPressed: HapticService.action(() {
             context.router.pop();
-          },
+          }),
           icon: Icon(Icons.arrow_back_ios),
         ),
       ),

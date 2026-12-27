@@ -26,29 +26,4 @@ class AppLauncher {
       reportFailure('Open app store', e);
     }
   }
-
-  static Future<void> contactUs() async {
-    const email = 'ulamuyaman@gmail.com';
-    const subject = 'App Support';
-
-    final gmailUrl = Uri(
-      scheme: 'https',
-      host: 'mail.google.com',
-      path: '/mail/u/0/',
-      queryParameters: {'view': 'cm', 'fs': '1', 'to': email, 'su': subject},
-    );
-
-    final mailtoUrl = Uri(
-      scheme: 'mailto',
-      path: email,
-      queryParameters: {'subject': subject},
-    );
-
-    try {
-      await launchUrl(gmailUrl, mode: LaunchMode.externalApplication);
-    } catch (e) {
-      reportFailure('Open support email', e);
-      await launchUrl(mailtoUrl, mode: LaunchMode.externalApplication);
-    }
-  }
 }

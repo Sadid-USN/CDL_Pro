@@ -8,6 +8,13 @@ abstract class AbstractCDLTestsEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+class ReviewMistakeEvent extends AbstractCDLTestsEvent {
+  const ReviewMistakeEvent(this.index);
+  final int? index;
+  @override
+  List<Object?> get props => [index];
+}
+
 class WorkOnMistakesEvent extends AbstractCDLTestsEvent {}
 
 class PreviousQuestionsEvent extends AbstractCDLTestsEvent {}
@@ -60,6 +67,13 @@ class LoadQuizEvent extends AbstractCDLTestsEvent {
     subcategory,
     initialQuestionId,
   ];
+}
+
+class SelectOptionEvent extends AbstractCDLTestsEvent {
+  const SelectOptionEvent(this.questionId, this.option);
+  final String questionId, option;
+  @override
+  List<Object?> get props => [questionId, option];
 }
 
 class AnswerQuestionEvent extends AbstractCDLTestsEvent {

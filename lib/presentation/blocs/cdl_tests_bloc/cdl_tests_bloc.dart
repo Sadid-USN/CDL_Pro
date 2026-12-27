@@ -11,11 +11,54 @@ import 'quiz_timer.dart';
 class CDLTestsBloc extends Bloc<AbstractCDLTestsEvent, AbstractCDLTestsState> {
   CDLTestsBloc(this._progress, this._userHolder) : super(CDLTestsInitial()) {
     on<LoadQuizEvent>(_onLoadQuiz);
+    on<SelectOptionEvent>((event, emit) {
+      final current = _loaded;
+      if (current == null ||
+          current.question.id != event.questionId ||
+          current.confirmedOption != null ||
+          !current.question.options.containsKey(event.option)) {
+        return;
+      }
+      emit(current.copyWith(pendingOption: event.option));
+    });
     on<AnswerQuestionEvent>(_onAnswerQuestion);
     on<NextQuestionsEvent>(_onNextQuestions);
     on<PreviousQuestionsEvent>(_onPreviousQuestions);
     on<SaveQuizProgressEvent>((_, __) => _save());
     on<LoadQuizProgressEvent>(_onLoadQuizProgress);
+    on<ReviewMistakeEvent>((event, emit) {
+      final current = _loaded;
+      if (current == null || !current.quizCompleted) return;
+      final index = event.index;
+      if (index != null &&
+          (index < 0 || index >= current.score.mistakes.length)) {
+        return;
+      }
+      emit(
+        current.copyWith(
+          view: index == null ? QuizView.result : QuizView.review,
+          mistakeIndex: index ?? 0,
+        ),
+      );
+    });
+    on<WorkOnMistakesEvent>((event, emit) {
+      final current = _loaded;
+      if (current == null || !current.quizCompleted) return;
+      final mistakes = current.score.mistakes;
+      if (mistakes.isEmpty) return;
+      // A retry can contain every question. Keep the original saved attempt intact.
+      _attempt = null;
+      _generation++;
+      _timer.restart();
+      emit(
+        QuizLoadedState(
+          allQuestions: mistakes,
+          userAnswers: const {},
+          currentPage: 0,
+          mistakePractice: true,
+        ),
+      );
+    });
     on<ResetQuizEvent>(_onResetQuiz);
     on<StartTimerEvent>((_, __) => _timer.start());
     on<StopTimerEvent>((_, __) => _timer.stop());
@@ -29,6 +72,8 @@ class CDLTestsBloc extends Bloc<AbstractCDLTestsEvent, AbstractCDLTestsState> {
   QuizKey? _skipRestore;
 
   String? get uid => _userHolder.uid;
+  bool isCurrentAttempt(String? owner) =>
+      _attempt != null && _attempt!.uid == owner && uid == owner;
   Stream<Duration> get timerStream => _timer.stream;
   Duration get elapsed => _timer.elapsed;
   QuizLoadedState? get _loaded => switch (state) {
@@ -45,22 +90,6 @@ class CDLTestsBloc extends Bloc<AbstractCDLTestsEvent, AbstractCDLTestsState> {
   Map<String, dynamic> calculateResults() =>
       (_loaded?.score ?? QuizScore(const [], const {})).toMap();
 
-  QuizScore? cachedScore(
-    List<Question> questions,
-    String category,
-    String language,
-  ) {
-    final user = uid;
-    if (user == null) return null;
-    final cached = _progress.cached((
-      uid: user,
-      category: category,
-      quizId: legacyQuizId(questions, category),
-      language: language,
-    ));
-    return cached == null ? null : QuizScore(questions, cached.answers);
-  }
-
   Future<void> _onLoadQuiz(
     LoadQuizEvent event,
     Emitter<AbstractCDLTestsState> emit,
@@ -70,27 +99,23 @@ class CDLTestsBloc extends Bloc<AbstractCDLTestsEvent, AbstractCDLTestsState> {
     final questions = List<Question>.unmodifiable(event.questions);
     final id = legacyQuizId(questions, event.subcategory);
     final user = uid;
-    final key =
-        user == null
-            ? null
-            : (
-              uid: user,
-              category: event.subcategory,
-              quizId: id,
-              language: event.initialLanguage,
-            );
+    final QuizKey key = (
+      uid: user,
+      category: event.subcategory,
+      quizId: id,
+      language: event.initialLanguage,
+    );
     _attempt = key;
     final skip = _skipRestore == key;
     _skipRestore = null;
     emit(QuizProgressLoading());
     _timer.restart();
-    final saved = key == null || skip ? null : await _progress.load(key);
+    final saved = skip ? null : await _progress.load(key);
     if (generation != _generation || emit.isDone) return;
     final initial = QuizLoadedState(
       allQuestions: questions,
       userAnswers: const {},
       currentPage: 0,
-      quizCompleted: false,
     );
     final restored = _restore(initial, user == uid ? saved : null);
     final selected = questions.indexWhere(
@@ -152,7 +177,6 @@ class CDLTestsBloc extends Bloc<AbstractCDLTestsEvent, AbstractCDLTestsState> {
           ...current.userAnswers,
           event.questionId: event.selectedOption,
         }),
-        quizCompleted: false,
       ),
     );
     await _save();
@@ -163,7 +187,9 @@ class CDLTestsBloc extends Bloc<AbstractCDLTestsEvent, AbstractCDLTestsState> {
     Emitter<AbstractCDLTestsState> emit,
   ) async {
     final current = _loaded;
-    if (current == null || current.currentPage == 0) return;
+    if (current == null || current.quizCompleted || current.currentPage == 0) {
+      return;
+    }
     emit(current.copyWith(currentPage: current.currentPage - 1));
     await _save();
   }
@@ -173,7 +199,7 @@ class CDLTestsBloc extends Bloc<AbstractCDLTestsEvent, AbstractCDLTestsState> {
     Emitter<AbstractCDLTestsState> emit,
   ) async {
     final current = _loaded;
-    if (current == null) return;
+    if (current == null || current.quizCompleted) return;
     final next = current.currentPage + 1;
     if (next < current.allQuestions.length) {
       emit(current.copyWith(currentPage: next));
@@ -186,20 +212,18 @@ class CDLTestsBloc extends Bloc<AbstractCDLTestsEvent, AbstractCDLTestsState> {
       await _save();
       return;
     }
-    final key = _attempt;
-    emit(current.copyWith(quizCompleted: true));
-    if (key != null && key.uid == uid) {
-      await _progress.clear(key, remote: false);
-    }
+    _timer.stop();
+    emit(current.copyWith(view: QuizView.result));
+    await _save(finalizing: true);
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool finalizing = false}) async {
     final key = _attempt;
     final current = _loaded;
     if (key == null ||
         key.uid != uid ||
         current == null ||
-        current.quizCompleted) {
+        (current.quizCompleted && !finalizing)) {
       return;
     }
     _skipRestore = null;
@@ -230,11 +254,15 @@ class CDLTestsBloc extends Bloc<AbstractCDLTestsEvent, AbstractCDLTestsState> {
         current.copyWith(
           currentPage: 0,
           userAnswers: const {},
-          quizCompleted: true,
+          view: QuizView.practice,
+          mistakeIndex: 0,
+          restartCount: current.restartCount + 1,
         ),
       );
     }
-    if (key != null && key.uid == uid) await _progress.clear(key, remote: true);
+    if (key != null && key.uid == uid) {
+      await _progress.clear(key, remote: key.uid != null);
+    }
   }
 
   @override
